@@ -177,9 +177,91 @@ def dresser(x, y, width, depth, height, color, face, drawers=3):
             orb('Brass pull', *front(depth/2+.041, off), z, .036, .036, .03, brass)
 
 
+def nursery_window(x,y,width,low,high,side=False):
+    # Pinched, pleated panels and a continuous scalloped pelmet.
+    green='#41ca86'
+    def pt(a,d,h):
+        return pos(x+d,y+a,h) if side else pos(x+a,y+d,h)
+    def cloth(name, fn, cols, rows, color):
+        pts=[fn(i/cols,j/rows) for j in range(rows+1) for i in range(cols+1)]
+        quads=[(k,k+1,k+cols+2,k+cols+1) for j in range(rows)
+               for k in range(j*(cols+1),j*(cols+1)+cols)]
+        obj=mesh(name,pts,quads,color)
+        for p in obj.data.polygons:p.use_smooth=True
+    w=width/2+.135
+    rod('Drapery rod',pt(-w-.05,0,high),pt(w+.05,0,high),.022,walnut)
+    for s in (-1,1):
+        ball('Button finial',pt((w+.059)*s,0,high),(.035,.035,.047),maple)
+        def panel(u,v):
+            t=abs(v-.36)/(.36 if v<.36 else .64)
+            wave=m.cos(8*m.pi*u)
+            a=w-.013-u*(.094+t**.68*(.167+.186*v))
+            return pt(s*a,.036+(.008+.017*t)*wave,low+(high-low)*v+.012*wave*(1-v)**8)
+        cloth('Tied curtain',panel,32,26,green)
+        knot=ball('Tieback',pt(s*(w-.066),.038,low+(high-low)*.36),
+                  (.087,.054,.024),'#23a973')
+        knot.rotation_euler=(0,-s*.5,quarter if side else 0)
+    def pelmet(u,v):
+        wave=m.cos(30*m.pi*u)
+        return pt(w*(2*u-1),.077+.02*wave+.032*m.sin(m.pi*v),
+                  high-.249+.29*v+.027*m.cos(12*m.pi*u)*(1-v)**4+.007*wave)
+    cloth('Ruffled valance',pelmet,120,8,green)
+    for i in range(15):
+        a=w*(2*(i+.5)/15-1)
+        ball('Rod pocket',pt(a,.055,high),(.073,.077,.052),green)
+
+
+def applique(name,p,points,face,color):
+    # Small flat cutouts. Texture-free so they survive the GLB vertex colour pass.
+    x,y,z=p
+    if face=='top':verts=[pos(x+u,y+v,z) for u,v in points]
+    elif face=='side':verts=[pos(x,y+u,z+v) for u,v in points]
+    else:verts=[pos(x+u,y,z+v) for u,v in points]
+    mesh(name,verts,[tuple(range(len(verts)))],color)
+
+
+def star(p,r,face,color):
+    applique('Star',p,[(a*m.sin(i*m.pi/5),a*m.cos(i*m.pi/5))
+                        for i in range(10) for a in [r if i%2==0 else .48*r]],face,color)
+
+
 group('U_nursery')
-curtain(-3.1, 1.515, 1.34, .49, 1.78, '#6fc89c')
-curtain(-5.815, 3.1, 1.23, .625, 1.98, '#6fc89c', True)
+nursery_window(-3.1,1.534,1.34,.47,1.834)
+nursery_window(-5.815,3.1,1.23,.81,2.214,True)
+
+# A frieze of ducklings and little stars just below the sloped ceiling.
+for wall,x,y,length in [('side',-2.137,3.44,2.96),('side',-5.893,3.44,2.96),('back',-4.015,4.912,3.76)]:
+    side=wall=='side'
+    b('Wallpaper ribbon',x,y,2.446,.012 if side else length,length if side else .012,.203,'#ffefae')['ink']=False
+    def motif(u,v):
+        return (x+(.011 if x<-5 else -.011),y+u,2.446+v) if side else (x+u,y-.011,2.446+v)
+    for i in range(8 if side else 10):
+        u=-length/2+(i+.5)*length/(8 if side else 10)
+        def mark(du,v,w,h,c):
+            applique('Duckling',motif(u+du,v),[(w*m.cos(k*m.pi/10),h*m.sin(k*m.pi/10))
+                                               for k in range(20)],wall,c)
+        if i%2:
+            star(motif(u,0),.061,wall,'#37a4b5')
+        else:
+            mark(.012,-.025,.082,.043,'#7399de')
+            mark(-.051,.015,.039,.039,'#7399de')
+            mark(-.099,.014,.014,.01,'#e2893a')
+
+# Framed bunny print, facing into the nursery.
+b('Rabbit frame',-2.16,3.14,1.68,.053,.56,.693,'#fe9c54',.019)
+b('Mount',-2.189,3.14,1.68,.012,.489,.619,'#ffecac',.004)
+b('Print',-2.198,3.14,1.68,.008,.413,.54,'#94e4e9',.003)
+pink='#eba4cb'
+for s in [-1,1]:
+    for h,d,ry,rz,tilt in [(1.835,.118,.037,.083,.47),(1.642,.08,.033,.066,-.43),(1.493,.058,.064,.03,.15)]:
+        orb('Rabbit',-2.206,3.14+s*d,h,.009,ry,rz,pink).rotation_euler.x=tilt*s
+orb('Rabbit belly',-2.21,3.14,1.61,.009,.078,.118,pink)
+orb('Rabbit bib',-2.219,3.14,1.61,.009,.048,.077,ivory)
+orb('Rabbit head',-2.219,3.14,1.761,.009,.093,.093,pink)
+for s in [-1,1]:
+    orb('Bright eye',-2.229,3.14+s*.032,1.774,.004,.014,.024,ivory)
+    orb('Dot',-2.233,3.14+s*.032,1.773,.004,.008,.012,ink)
+orb('Rabbit nose',-2.231,3.14,1.746,.004,.014,.01,ink)
 for radius, level, color in [(.98,.013,'#db8f4a'),(.87,.023,'#f8d16f'),(.785,.028,'#b4653e')]:
     disc('Round nursery rug', -4.32, 3.07, level, radius, .009, color, sides=40)
 disc('Play table', -5.43, 2.07, .41, .385, .11, '#ec9854')
@@ -187,13 +269,56 @@ for s in (-1,1):
     for t in (-1,1):
         b('Play table leg', -5.43+s*.21, 2.07+t*.21, .19, .085, .085, .38, oak,.02)
 solid(-5.43, 2.07, .74, .74, .47)
-for i, c in enumerate(['#8eacd7', '#ee9771', '#f6d365']):
-    b('Stacking cube', -5.43+(i%2)*.13, 2.07, .53+(i//2)*.13, .125,.125,.125,c,.01, (0,0,i*.14))
-    disc('Toy spot', -5.43+(i%2)*.13, 2.137, .53+(i//2)*.13, .037, .007, ivory, (quarter,0,0))
+# Little ladder truck, sized to the orange play table.
+fire='#e83f36'
+b('Fire engine',-5.43,2.07,.583,.537,.222,.131,fire,.016)
+b('Cab',-5.256,2.07,.679,.183,.224,.154,fire,.024)
+b('Windshield',-5.164,2.07,.698,.009,.191,.074,'#395777',.004)
+b('Chrome bumper',-5.157,2.07,.532,.043,.232,.031,steel,.008)
+b('Radiator',-5.158,2.07,.588,.019,.103,.058,ink,.004)
+for i in range(4):
+    b('Grille',-5.146,2.036+i*.023,.588,.009,.012,.054,steel)
+for s in [-1,1]:
+    for x in [-5.61,-5.255]:
+        disc('Tyre',x,2.07+s*.114,.524,.059,.048,ink,(quarter,0,0))
+        disc('Hubcap',x,2.07+s*.14,.524,.035,.011,steel,(quarter,0,0))
+    orb('Headlight',-5.159,2.07+s*.081,.586,.014,.021,.021,'#ffdf56')
+    disc('Beacon',-5.237,2.07+s*.065,.771,.021,.034,'#ffc035')
+    b('Cab window',-5.255,2.07+s*.113,.697,.115,.008,.072,'#395777',.003)
+    b('Ladder',-5.518,2.07+s*.044,.747,.429,.022,.034,ink,.005,(0,.34,0))
+    b('Safety stripe',-5.516,2.07+s*.111,.602,.292,.008,.016,'#ffd260')
+for i in range(7):
+    b('Rung',-5.692+i*.056,2.07,.808-i*.02,.017,.092,.017,steel,.004)
 lamp(-5.48, 4.45, 0, '#f4da83', True)
 solid(-5.48, 4.45, .34, .34, 1.63)
-dresser(-4.45, 4.63, 1.41, .48, .97, '#d77878', 'S', 4)
-b('Changing pad', -4.45, 4.63, 1, 1.44, .5, .062, '#a35aa0', .024)
+cornflower='#618fd0'
+dresser(-4.45,4.63,1.41,.48,.97,cornflower,'S',3)
+solid(-4.45,4.63,1.44,.5,2.16,.97)
+b('Toy cupboard',-4.45,4.86,1.557,1.406,.047,1.186,'#405f93')
+for x in (-5.14,-4.45,-3.76):
+    b('Upright',x,4.634,1.561,.046,.493,1.182,cornflower,.007)
+for z in (1,1.49,2.125):
+    b('Toy shelf',-4.45,4.63,z,1.44,.5,.062,cornflower,.012)
+fur='#d78a49'
+orb('Teddy',-4.81,4.64,1.71,.143,.119,.18,fur)
+orb('Tummy',-4.81,4.55,1.71,.101,.055,.116,'#ffce83')
+orb('Teddy head',-4.81,4.592,1.892,.145,.123,.134,fur)
+orb('Muzzle',-4.81,4.484,1.858,.082,.042,.059,'#ffce83')
+orb('Nose',-4.81,4.442,1.884,.029,.017,.022,ink)
+for s in [-1,1]:
+    orb('Ear',-4.81+s*.115,4.615,1.989,.053,.041,.056,fur)
+    orb('Eye',-4.81+s*.051,4.482,1.924,.015,.016,.016,ink)
+    orb('Arm',-4.81+s*.144,4.6,1.723,.048,.058,.119,fur).rotation_euler.y=-s*.32
+    orb('Paw',-4.81+s*.096,4.492,1.601,.07,.087,.085,fur)
+    orb('Footpad',-4.81+s*.096,4.415,1.601,.043,.014,.056,'#ffce83')
+    orb('Octopus eye',-4.108+s*.061,4.441,1.811,.038,.023,.049,ivory)
+    orb('Pupil',-4.108+s*.054,4.42,1.799,.019,.011,.024,ink)
+orb('Octopus',-4.108,4.581,1.804,.172,.146,.194,'#ef94cf')
+orb('Smile',-4.108,4.444,1.739,.043,.014,.029,'#994f84')
+for i in range(8):
+    a=i*m.pi/4
+    foot=orb('Tentacle',-4.108+.144*m.cos(a),4.581+.144*m.sin(a),1.618,.137,.052,.058,'#ef94cf')
+    foot.rotation_euler=(0,.29,a)
 b('Tape deck', -4.77, 4.61, 1.18, .56, .23, .29, ink, .025)
 for x in (-4.935,-4.605):
     disc('Speaker', x, 4.49, 1.17, .092, .017, '#202132', (quarter,0,0))
@@ -205,21 +330,53 @@ books(-4.08,4.62,1.035,6)
 cx, cy = -2.75, 2.6
 solid(cx,cy,1.02,1.57,1.16)
 b('Cot mattress', cx,cy,.51,.97,1.46,.195,ivory,.079)
-b('Blue pillow', cx,cy-.532,.66,.72,.35,.137,'#4274a6',.064)
-b('Mint blanket', cx,cy+.286,.633,.94,.85,.096,'#b9ece2',.044)
-b('Folded hem',cx,cy-.095,.686,.931,.109,.031,'#80cccd',.013)
+b('Blue pillow', cx,cy-.515,.715,.72,.379,.165,'#426fc2',.078,(-.31,0,0))
+quilt='#78b9ed'
+b('Planet quilt',cx,cy+.222,.624,.976,.948,.105,quilt,.046)
+b('Folded hem',cx,cy-.219,.676,.993,.135,.052,ivory,.023)
+b('Dust ruffle',cx-.482,cy+.223,.365,.042,.947,.536,quilt,.016)
+for i in range(12):
+    orb('Hem scallop',cx-.481,cy-.203+.077*i,.103,.023,.049,.025,quilt)
+for u,v,r in [(-.27,.12,.061),(.11,.53,.055),(.33,.16,.041),(-.1,-.01,.034),
+              (.12,.04,.035),(-.34,.475,.036),(.26,.372,.04),(-.16,.381,.044)]:
+    star((cx+u,cy+v,.679),r,'top','#235598')
+for u,v,r in [(-.132,.449,.043),(.061,.19,.038),(.363,.306,.051),
+              (.622,.188,.036),(.474,.547,.054),(.24,.527,.033)]:
+    star((cx-.506,cy+u,v),r,'side','#235598')
+for side,u,v,r in [(False,.026,.26,.124),(True,.119,.32,.093)]:
+    p=(cx-.51,cy+u,v) if side else (cx+u,cy+v,.683)
+    orb('Saturn',*p,.011 if side else r,r,r if side else .011,'#f87870')
+    a=.31
+    for j in range(28):
+        def ring(i):
+            t=i*m.pi/14
+            dx,dz=1.65*r*m.cos(t),.36*r*m.sin(t)
+            xx,zz=dx*m.cos(a)-dz*m.sin(a),dx*m.sin(a)+dz*m.cos(a)
+            h=.018*m.sin(t)
+            return (p[0]-h,p[1]+xx,p[2]+zz) if side else (p[0]+xx,p[1]+zz,p[2]+h)
+        line('Saturn ring',ring(j),ring(j+1),.011,'#f6a045')
+orb('Mars',cx+.288,cy+.526,.68,.074,.074,.009,'#f4ac4f')
+orb('Neptune',cx-.506,cy+.508,.189,.012,.067,.067,'#becc7a')
 for sign in (-1,1):
     y = cy+sign*.755
     x = cx+sign*.495
-    b('Cot end', cx,y,.705,1.02,.061,.825,'#f9d46b',.026)
+    lemon='#ffda71'
+    high=1.12 if sign<0 else .934
+    b('Cot end',cx,y,high/2+.058,1.02,.079,high-.11,lemon,.026)
+    orb('Arched cot crown',cx,y,high-.039,.512,.042,.117,lemon)
     for t in (-1,1):
-        b('Cot post',cx+t*.495,y,.59,.077,.082,1.18,ivory,.014)
-        orb('Cot cap',cx+t*.495,y,1.194,.063,.063,.063,ivory)
-    for height in (.395,1.02):
-        b('Cot rail',x,cy,height,.057,1.5,.067,ivory,.012)
-    for i in range(11):
-        b('Cot slat',x,cy+(i-5)*.13,.706,.035,.045,.62,ivory,.007)
-line('Mobile support',(cx+.49,cy,1.02),(cx+.49,cy,2.05),.019,blue)
+        b('Cot post',cx+t*.477,y,high/2,.078,.083,high,lemon,.012)
+    for face in ([1] if sign<0 else [-1]):
+        for t in [-1,1]:
+            star((cx+t*.214,y+face*.044,high-.056),.085,'front','#f4712a')
+        moon=[(.09*m.cos(t),.09*m.sin(t)) for t in (.95+(2*m.pi-1.9)*j/24 for j in range(25))]
+        moon+=[(.052-.093*m.sin(t),-.073*m.cos(t)) for t in (j*m.pi/20 for j in range(1,20))]
+        applique('Crescent', (cx,y+face*.044,high-.043),moon,'front','#f4712a')
+    for height in (.396,.893):
+        b('Cot rail',x,cy,height,.046,1.5,.047,'#c9c6d1',.018)
+    for i in range(5):
+        b('Safety guard',x,cy+(i-2)*.351,.647,.042,.05,.513,'#c9c6d1',.018)
+line('Mobile support',(cx+.49,cy,.89),(cx+.49,cy,2.05),.019,blue)
 line('Mobile arm',(cx+.49,cy,2.05),(cx,cy,2.05),.019,blue)
 line('Mobile pivot',(cx,cy,2.05),(cx,cy,1.77),.009,brass)
 group('Act_mobile')
@@ -235,13 +392,16 @@ for j, angle in enumerate([.35,.35+quarter]):
         line('Silk thread',(x,y,h),(x,y,z+.055),.005,ink)
         orb('Wooden bird',x,y,z,.092,.051,.055,color)
         orb('Head',x+s*.062,y,z+.05,.047,.045,.047,color)
-        orb('Wing',x-.01,y+.028,z,.044,.024,.042,ivory)
+        for t in [-1,1]:
+            orb('Wing',x-.012*s,y+.036*t,z,.05,.022,.039,ivory)
+            orb('Bead eye',x+s*.073,y+.044*t,z+.059,.008,.008,.009,ink)
+        orb('Tail feathers',x-.09*s,y,z+.021,.036,.019,.021,color).rotation_euler.y=.59*s
         orb('Beak',x+s*.111,y,z+.04,.035,.022,.017,brass)
 
 
 group('U_master')
 curtain(3.1,1.515,1.34,.46,1.78,'#6b8faf')
-curtain(5.815,3.1,1.22,.87,1.98,'#6b8faf',True)
+curtain(5.815,3.1,1.22,1.09,2.2,'#6b8faf',True)
 solid(4.71,3.1,2.24,1.96,1.10)
 b('Double bed base',4.71,3.1,.236,2.24,1.93,.38,oak,.042)
 b('Fitted sheet',4.695,3.1,.51,2.25,1.936,.324,china,.09)
@@ -274,9 +434,9 @@ group('U_chris')
 # The plaid throw, radio cassette recorder and archive of black VHS tapes
 # are modeled in relief so they work in the solid viewport as well.
 for j in range(6):
-    b('Venetian blind', -5.823,5.9,1.90-.07*j,.069,1.25,.059,ivory,.005,(0,.45,0))
+    b('Venetian blind', -5.823,5.9,2.12-.07*j,.069,1.25,.059,ivory,.005,(0,.45,0))
 for y in (5.35,6.45):
-    line('Blind cord',(-5.79,y,1.94),(-5.79,y,1.505),.006,shade)
+    line('Blind cord',(-5.79,y,2.16),(-5.79,y,1.725),.006,shade)
 solid(-4.69,7.209,2.186,1.114,1.215)
 b('Bed frame',-4.69,7.209,.215,2.186,1.114,.366,oak,.025)
 b('Mattress',-4.69,7.209,.448,2.153,1.12,.227,ivory,.08)
@@ -349,7 +509,7 @@ solid(-3.063,6.896,.27,.407,1.3)
 
 group('U_meg')
 curtain(3.4,8.134,1.607,.59,2.037,'#eea9d9')
-curtain(5.815,5.9,1.21,.619,1.945,'#eea9d9',True)
+curtain(5.815,5.9,1.21,.839,2.165,'#eea9d9',True)
 solid(4.627,7.393,2.184,1.253,1.121)
 b('Bed base',4.627,7.393,.281,2.184,1.253,.44,mint,.037)
 b('Candy pink duvet',4.581,7.393,.535,2.151,1.223,.216,'#e8b3ce',.083)

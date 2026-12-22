@@ -2,8 +2,8 @@
 from kit import *
 import random
 rng=random.Random(310)
-cream='#ffeca0';gold='#dfa344'; ochre='#b87737'; wood='#98502f'
-roof='#204658'; ridge='#172e3a'; shale='#345969'; eave='#183a44'
+cream='#fff0a2';gold='#e4a937'; ochre='#ba732c'; wood='#98502f'
+roof='#1e454b'; ridge='#112d38'; shale='#36595a'; eave='#173b41'
 glass='#b8e2f1'; white='#fff2d5'; door='#be3741'
 def poly(name,xz,y,depth,color):
     n=len(xz)
@@ -17,6 +17,13 @@ def frame(x,y,a):
     def xy(u,v):return (x+u*cs-v*sn,y+u*sn+v*cs)
     def b(label,u,v,z,w,d,h,c,bev=0):
         return box(label,(*xy(u,v),z),(w,d,h),c,bev,(0,0,a))
+    def pane(collection,u,z,w,h,tint,v=0):
+        # The face normal points outside, so the glass can be clear from indoors.
+        old=__import__('kit').current.name
+        group(collection)
+        corners=[(*xy(u+du*w/2,v),z+dz*h/2) for du,dz in [(-1,-1),(1,-1),(1,1),(-1,1)]]
+        mesh('Screen fabric' if 'Screen' in collection else 'Windowpane',corners,[(0,1,2,3)],tint)
+        group(old)
     def solid(u1,u2,bottom,top,tint,base=0):
         if u2-u1<.001 or top-bottom<.001:return
         u=(u1+u2)/2
@@ -54,6 +61,18 @@ def frame(x,y,a):
             else:action(id,{'front':'红色前门','back':'后院门','west':'车库侧门','east':'廊门','screen':'纱窗门','shed':'工具间门'}[id],(*xy(u,0),z0+1.1),2.35)
             old=__import__('kit').current.name
             group('Act_'+id)
+            if id=='screen':
+                for sign in (-1,1):
+                    b('Screen stile',u+sign*(w-.119)/2,0,h/2,.119,.099,h,'#864527',.008)
+                    b('Brass hinge',u-.45,-.058,h/2+sign*.83,.118,.023,.122,'#b27a41',.009)
+                for z,d in ((.105,.21),(1.015,.122),(h-.064,.128)):
+                    b('Screen cross rail',u,0,z,w,.1,d,'#935230',.009)
+                pane('Screen_door',u,h/2,w-.16,h-.18,'#aec0bc')
+                for sign in (-1,1):
+                    b('Handle plate',u+.456,sign*.054,1.22,.09,.019,.31,'#704831',.008)
+                    b('Brass grip',u+.456,sign*.103,1.22,.031,.095,.222,'#fcc44c',.014)
+                group(old)
+                continue
             b('Door',u,0,z0+h/2,w,.09,h,c)
             if id=='garage':
                 for k in range(1,5):b('Roller',u,-.051,z0+h*k/5,w,.02,.024,'#998d80')
@@ -67,11 +86,18 @@ def frame(x,y,a):
                     ball('Brass',(*xy(u+w*.36,sign*.135),z0+1.12),(.069,.069,.069),'#ffd655')
             group(old)
         for u,w,h,cz,*args in windows:
-            b('Blue glass',u,0,cz,w,.048,h,glass)
-            b('Sky reflection',u,-.028,cz+h*.23,w,.008,h*.5,'#91cce8')['ink']=False
-            for v in [-.105,.108]:
+            if __import__('kit').current.name=='Sunroom':
+                pane('Screen_porches',u,cz,w,h,'#a1b6b1')
+                for sign in (-1,1):
+                    b('Screen post',u+w*.5*sign,0,cz,.08,.215,h+.11,'#f5da85')
+                    b('Screen rail',u,0,cz+h*.5*sign,w+.08,.222,.087,'#ffe89a')
+                b('Porch ledge',u,0,cz-h*.5-.045,w+.1,.298,.085,'#f3d88c',.012)
+                continue
+            dormer=z0>3 and y==1.35
+            if not dormer:pane('Glazing',u,cz,w,h,glass)
+            for v in ([.108] if dormer else [-.105,.108]):
                 clr=ochre if v<0 else white
-                for i in [-1,0,1]:
+                for i in ([-1,1] if dormer else [-1,0,1]):
                     b('Stile',u+i*w/2,v,cz,.089,.116,h+.1,clr)
                     b('Sash',u,v,cz+i*h/2,w+.12,.119,.09,clr)
                 b('Sill',u,v,cz-h/2-.064,w+.21,.235,.081,clr)
@@ -105,7 +131,7 @@ group('House_upper')
 frame(0,1.35,0)(12,3.34,5.32,[(k*3.1,1.3,1.15,4.475) for k in [-1,1]],[],[(-2.07,'#b9d3f7'),(2.07,'#ffeaad'),(6,'#a7d5d3')])
 frame(0,8.3,pi)(10.4,3.34,6.18,[(k*3.4,1.6,1.2,4.65) for k in [-1,0,1]],[],[(-2.07,'#e6e5f7'),(2.07,'#b3d4d9'),(5.2,'#9ddaca')])
 for s in (-1,1):
-    frame(6*s,4.5,s*pi/2)(9,3.35,5.6,[(j*1.4,1.18,1.18,4.65) for j in [-1,1]],[],[(.48*s,'#9ddaca' if s<0 else '#a7d5d3'),(4.5,'#b9d3f7' if s<0 else '#e6e5f7')])
+    frame(6*s,4.5,s*pi/2)(9,3.35,5.6,[(j*1.4,1.18,1.18,4.87) for j in [-1,1]],[],[(.48*s,'#9ddaca' if s<0 else '#a7d5d3'),(4.5,'#b9d3f7' if s<0 else '#e6e5f7')])
     # Trim rectangular gable wall pieces along the roof slope.
     block(s*5.15,7.6,s*6,8.4,3.35,6)
     g=poly('Gable',[(-2.9,5.6),(2.9,5.6),(0,8.46)],-.09,.18,cream)
@@ -159,7 +185,7 @@ def scribe_dormer(piece):
 
 for a,b in [(-6.36,-4.02),(-2.18,2.18),(4.02,6.36)]:slope(a,b,-.28,4.52)
 for x in (-3.1,3.1):
-    slope(x-.92,x+.92,-.28,.465)
+    slope(x-.92,x+.92,-.28,.264)
     slope(x-.92,x+.92,1.34,4.52)
     # Dormer surrounds and side cheeks project out of the main slope.
     for s in [-1,1]:
@@ -170,11 +196,24 @@ for x in (-3.1,3.1):
     poly('Dormer gable',[(x-.92,5.36),(x+.92,5.36),(x,6.21)],.315,1.02,cream)
     for s in [-1,1]:
         box('Cheek',(x+s*.795,.325,4.87),(.26,.15,1.12),cream)
-        for i in [-1,0,1]:
-            box('Dormer window',(x+i*.64,.21,4.855),(.078,.145,1.165),ochre)
-            box('Dormer sash',(x,.22,4.855+.546*i),(1.36,.152,.078),ochre)
-    box('Dormer glass',(x,.306,4.855),(1.286,.06,1.13),glass)
-    box('Dormer sill',(x,.257,4.311),(1.82,.21,.135),gold)
+        for j in range(5):
+            z=4.53+.208*j
+            box('Cheek siding',(x+s*.926,.36+.5*(z-4.35),z),(.012,z-4.35,.021),'#cda858')['ink']=False
+        box('Dormer corner',(x+s*.89,.316,4.948),(.074,.205,1.082),'#f7df92')
+    for z in (5.536,5.729,5.922):
+        box('Gable siding',(x,.307,z),((6.21-z)*2.08,.027,.022),'#d7b266')['ink']=False
+    for i in [-1,0,1]:
+        box('Dormer window',(x+i*.64,.21,4.855),(.078,.145,1.165),ochre)
+        box('Dormer sash',(x,.22,4.855+.546*i),(1.36,.152,.078),ochre)
+    # Line the recess through the roof. The outer sill sits above the bedroom sill.
+    group('Glazing')
+    mesh('Dormer pane',[(x+u,.305,v) for u,v in [(-.65,4.315),(.65,4.315),(.65,5.416),(-.65,5.416)]],[(0,1,2,3)],glass)
+    group('Roof')
+    inset=[(x+u,1.369,v) for u,v in [(-.65,3.9),(.65,3.9),(.65,5.05),(-.65,5.05)]]
+    outer=[(x+u,.317,v) for u,v in [(-.65,4.34),(.65,4.34),(.65,5.39),(-.65,5.39)]]
+    mesh('Painted window recess',inset+outer,[(i,(i+1)%4,4+(i+1)%4,i+4) for i in range(4)],white)
+    box('Dormer sill',(x,.225,4.28),(1.82,.275,.153),cream)
+    box('Dormer sill trim',(x,.141,4.345),(1.532,.189,.069),gold,.009)
 for a,b in [(-6.36,-5.2),(5.2,6.36)]:slope(a,b,-.28,4.52,True)
 slope(-5.2,5.2,-.28,.7,True)
 slope(-5.2,5.2,2.58,4.52,True)
@@ -228,12 +267,18 @@ for i in range(4):
     cyl('Hub',(-10.12,7.54,.132+i*.259),.232,.262,'#939a9e')
 block(-10.56,7.1,-9.69,7.97,0,1.06)
 group('Sunroom')
-wing(7.74,3.48,1.1,7.6,3.05,.48)
-frame(7.74,1.1,0)(3.48,0,3.05,[(-1.12,.93,1.78,1.70),(1.12,.93,1.78,1.70)],[(0,1.05,2.43,'screen',wood)],[(1.74,white)])
-frame(9.48,4.35,pi/2)(6.5,0,3.05,[(i*1.52,1.39,1.83,1.75) for i in [-1.5,-.5,.5,1.5]],[],[(3.25,white)])
-frame(7.74,7.6,pi)(3.48,0,3.05,[(0,2.85,1.83,1.75)],[],[(1.74,white)])
-for j in range(27):
-    box('Screen',(9.657,1.38+j*.228,1.72),(.016,.01,1.77),'#7f948b')['ink']=False
+wing(7.74,3.48,1.1,7.6,2.94,.405)
+frame(7.74,1.1,0)(3.48,0,2.94,[(-1.12,1.009,2.047,1.72),(1.12,1.009,2.047,1.72)],[(0,1.05,2.43,'screen',wood)],[(1.74,white)])
+frame(9.48,4.35,pi/2)(6.5,0,2.94,[(i*1.565,1.457,2.047,1.72) for i in [-1.5,-.5,.5,1.5]],[],[(3.25,white)])
+frame(7.74,7.6,pi)(3.48,0,2.94,[(i*.799,1.477,2.047,1.72) for i in (-1,1)],[],[(1.74,white)])
+for j in range(5):
+    z=3.045+j*.219
+    box('Porch gable siding',(9.557,4.35,z),(.015,(4.25-z)*4.89,.021),'#c8a451')['ink']=False
+for s in [-1,1]:
+    box('Porch verge',(9.693,4.35+s*1.747,3.549),(.103,3.83,.156),ridge,0,(-s*math.atan(.405),0,0))
+    box('Corner upright',(9.485,4.35+s*3.25,1.396),(.24,.234,2.91),cream)
+box('Screen doorstep',(7.74,.793,-.171),(1.57,.639,.209),'#b3a88e',.032)
+box('Screen threshold',(7.74,.989,-.044),(1.22,.378,.088),'#eadfba',.016)
 for x in (6.8,8.5):
     for i in (-1,1):
         for j in (-1,1):
@@ -242,16 +287,16 @@ for x in (6.8,8.5):
     box('Cushion',(x,6.79,.9),(.99,.22,1),'#68b3a8',.08,(-.16,0,0))
     block(x-.47,5.93,x+.47,6.9,0,1.42)
 group('Garden')
-box('Concrete drive',(-8.45,-2.18,-.185),(4.4,11.64,.211),'#dfcdb7',0,(.0135,0,0))
+box('Concrete drive',(-8.45,-2.18,-.185),(4.4,11.64,.211),'#d2d0c4',0,(.0135,0,0))
 for j in range(5):
     y=-7.94+j*2.31
     box('Concrete joint',(-8.45,y,-.073+.0135*y),(4.4,.02,.01),'#97887d')
-box('Path',(0,-4.4,-.234),(1.84,7.22,.09),'#e3ceae',0,(.016,0,0))
+box('Path',(0,-4.4,-.234),(1.84,7.22,.09),'#dfd8be',0,(.016,0,0))
 for j in range(10):
     for side in [-1,1]:
-        x=side*rng.uniform(.29,.51)
+        x=side*rng.uniform(.18,.62)
         y=-1.32-j*.672+rng.uniform(-.135,.135)
-        o=cyl('Flagstone',(x,y,-.115+.016*y),rng.uniform(.27,.386),.03,rng.choice(['#aa9a8e','#c4b096','#92857a']),7,(.016,0,rng.random()))
+        o=cyl('Flagstone',(x,y,-.115+.016*y),rng.uniform(.113,.269),.027,rng.choice(['#aaa093','#beb6a4','#978f82']),11,(.016,0,rng.random()*pi))
         o.scale.y=.74
 for sign in [-1,1]:
     for i in range(16):

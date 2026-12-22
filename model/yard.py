@@ -220,11 +220,11 @@ def oak(x, y, s, hero=False):
 group('Y_Backyard_oak')
 oak(11.5,10.8,1,True)
 finish('Oak')
-group('Y_Shade_trees')
-for x,y,size in [(-19,6.4,.8), (23,-1,.76), (-24,-20,.86), (25,-23,.92),
+for x,y,size in [(-19,6.4,.8), (30,-1,.76), (-24,-20,.86), (25,-23,.92),
                  (-6,-36,.85), (9,-42,1.05)]:
+    group('Y_Lot_Tree_'+str(abs(x)))
     oak(x,y,size)
-finish('Shade trees')
+    finish('Shade tree')
 
 
 def hedge(x,y,n,s,along_y=True):
@@ -278,6 +278,7 @@ for i in range(290):
         continue
     if i > 197:
         x, y = rand(-24,24),rand(-27,-19.1)
+    if -8<y<1.3 and (-22<x<-17 or 16<x<20):continue
     tuft(x,y,rand(.38,.92))
 for x,y in [(13.75,-6.91),(13.87,-6.44),(-13.24,-5.32),(-11.23,13.19),
             (-7.08,13.25),(8.15,13.06),(13.88,2.1)]:
@@ -306,7 +307,7 @@ rng.setstate(garden_state)
 group('Y_Woodland')
 for i in range(84):
     a = tau*i/84
-    radius = rand(32,40)
+    radius = rand(42,48)
     x,y = radius*cos(a),radius*sin(a)
     h = rand(3.81,7.5)
     w = rand(2.52,4.18)
@@ -316,7 +317,7 @@ for i in range(84):
         t = j*tau/3
         crown(x+cos(t)*1.2,y+sin(t)*1.2,h*.47,w,w*.82,h*.55,col,False)
 for x, y, h in [(-20,20,7.7),(-18.5,18,6.3),(10.7,21,9.24),(8.7,21,8.08),
-                (-26,-3,10.22),(23,-15,9.2),(-8,-31,7.43)]:
+                (-33,-2,10.22),(23,-15,9.2),(-8,-31,7.43)]:
     branch([(x,y,GROUND,.21),(x,y,h,.06)],'#855836')
     for k in range(5):
         z = .59+h*.145*k
@@ -365,3 +366,13 @@ for x,y,h,shade,art_deco in [
 ]:
     tower(x,y,rand(4.2,5.6),rand(4,5),h,shade,art_deco)
 finish('Downtown')
+
+# Privet hugs the corner of the screened porch, leaving the steps free.
+group('Y_Porch_hedges')
+hedge(10.042,.91,10,.79)
+hedge(8.857,.625,3,.67,False)
+hedge(6.334,.384,2,.68)
+block(9.59,.53,10.46,7.63,GROUND,.58)
+block(8.571,.271,9.59,.971,GROUND,.566)
+block(6.137,.11,6.724,1.085,GROUND,.52)
+finish('Screen room planting')

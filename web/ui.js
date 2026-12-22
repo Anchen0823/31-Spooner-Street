@@ -36,9 +36,9 @@ export function modal(title,content){
 $('close').onclick=()=>$('panel').close();
 $('panel').onclick=e=>{if(e.target===$('panel')&&!e.target.matches(':hover'))$('panel').close()};
 $('help').onclick=()=>modal('漫游指南',
- '<p><b>圆蛤镇 · 斯普纳街 31 号</b>　拖动画面环绕住宅，点击头像切换角色。点「开始漫游」走到前院。</p>'+
- '<p><b>自由走动</b>　'+(coarse?'用左下摇杆移动，拖动右侧画面转头。':'用 WASD 或方向键走动，拖动鼠标环视，Q 和 R 可左右转向，按住 Shift 快走。')+'进门后沿楼梯直走就能上楼。</p>'+
- '<p><b>近距离互动</b>　朝向门、电视或钢琴等物件，点击黄色按钮或按 E。用地图直达各房间，按 Esc 返回外观。</p>'+
+ '<p><b>圆蛤镇 · 斯普纳街 31 号</b>　移动鼠标或在触屏上滑动即可环绕住宅，点击头像切换角色。点「开始漫游」走到前院。</p>'+
+ '<p><b>自由走动</b>　'+(coarse?'用左下摇杆移动，拖动右侧画面转头。':'用 WASD 或方向键走动，移动鼠标环视，按住 Shift 快走。Q 和 R 也能转头。按 Esc 释放鼠标，点击画面继续环视。')+'进门后沿楼梯直走就能上楼。</p>'+
+ '<p><b>近距离互动</b>　朝向门、电视或钢琴等物件，点击黄色按钮或按 E。用地图直达各房间，点「外观」返回院外。</p>'+
  '<p><b>和家人散步</b>　面向家人互动，选择「一起走」邀请对方跟随。切换角色或用地图传送时结束同行。按 C 选角色，V 切换视角，M 打开地图。狭窄位置会自动切到第一人称。</p>'+
  '<p>《恶搞之家》非官方 3D 漫游 · <a href="https://github.com/Anchen0823/31-Spooner-Street" target="_blank" rel="noreferrer">Blender 工程与参考资料</a></p>');
 let audio,enabled=true;

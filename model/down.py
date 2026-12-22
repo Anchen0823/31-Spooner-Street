@@ -58,7 +58,21 @@ def roomwall(x, y, length, axis, left, right, surround, gap=None, width=1.5):
 
 group('L_partitions')
 roomwall(-.86,.08,5.28,'y',sun,sea,trim,1.37,1.58)
-roomwall(.86,2.52,2.84,'y',sea,sea,trim)
+# Open stringer toward the living room. The steps still stop the walker.
+block(.78,2.52,.94,5.36,0,3.2)
+for i in range(12):
+    y0=2.55+i*4.3/18
+    y1=min(5.36,y0+4.3/18)
+    z=(i+1)*3.35/18
+    box('Stair wall',(.858,(y0+y1)/2,z/2),(.16,y1-y0,z),sea)['ink']=False
+    box('Tread return',(.855,(y0+y1)/2-.01,z-.021),(.244,y1-y0+.028,.055),honey,.009)
+    if i:
+        rod('Baluster',(.843,y0+.103,z),(.843,y0+.103,z+.92),.028,oak)
+        for off in [.085,.813]:
+            cyl('Turned collar',(.843,y0+.103,z+off),.041,.073,honey,16)
+box('Parlour skirting',(.95,3.955,.068),(.041,2.81,.136),trim,.009)
+rod('Parlour banister',(.844,2.56,1.026),(.844,5.36,3.20),.056,oak)
+
 roomwall(-.86,5.36,3.56,'y',aqua,sea,trim,7.91,1.47)
 roomwall(.86,5.36,3.56,'y',sea,cream,trim,7.91,1.47)
 roomwall(-5.91,5.36,4.97,'x',sun,aqua,honey,-2.29,1.46)
@@ -90,13 +104,16 @@ for i in range(n):
 box('Stair back',(0,6.853,1.6),(1.564,.024,3.2),sea)
 box('Hall moulding',(0,6.876,.08),(1.56,.04,.16),trim,.01)
 for s in [-1,1]:
-    x=.685*s
-    rod('Handrail',(x,2.56,1.02),(x,6.85,4.35),.043,teak)
-    for i in range(0,n,3):
+    x=.685*s if s<0 else .844
+    if s<0:rod('Handrail',(x,2.56,1.02),(x,6.85,4.35),.043,teak)
+    else:rod('Handrail',(.697,5.25,3.109),(.697,6.85,4.35),.043,teak)
+    for i in range(0 if s<0 else 12,n,3):
         y,z=2.55+tread*(i+.5),rise*(i+1)
-        rod('Rail support',(x,y,z+.72),(.77*s,y,z+.72),.018,gold)
-        rod('Rail bracket',(x,y,z+.72),(x,y,z+.92),.018,gold)
-    box('Newel',(x,2.58,.53),(.11,.11,1.06),oak,.012)
+        rod('Rail support',(.69*s,y,z+.72),(.77*s,y,z+.72),.018,gold)
+        rod('Rail bracket',(.69*s,y,z+.72),(.69*s,y,z+.92),.018,gold)
+    cyl('Newel',(x,2.58,.53),.065,1.06,oak,24)
+    for height,extent in ((.31,.083),(.36,.079),(.83,.072),(.94,.091),(1.02,.093)):
+        cyl('Turned band',(x,2.58,height),extent,.051,honey,24)
     box('Plinth',(x,2.58,.16),(.155,.155,.32),honey,.012)
     ball('Newel cap',(x,2.58,1.095),(.088,.088,.088),honey)
 
@@ -149,32 +166,40 @@ def lamp(x,y,z):
 def side_table(x,y):
     cyl('Round table',(x,y,.64),.305,.057,honey,30)
     cyl('Table lip',(x,y,.607),.278,.038,teak,30)
+    cyl('Apron',(x,y,.541),.267,.109,oak,36)
+    box('Table drawer',(x+.183,y-.183,.55),(.165,.057,.086),honey,.008,(0,0,pi/4))
+    ball('Knob',(x+.214,y-.214,.545),(.027,.027,.027),teak)
+    cyl('Pedestal',(x,y,.33),.042,.451,oak,28)
+    for h,w in ((.151,.07),(.205,.063),(.454,.079)):
+        ball('Turned bead',(x,y,h),(w,w,w*.75),honey)
     for a in [0,2*pi/3,4*pi/3]:
-        rod('Table leg',(x+.22*cos(a),y+.22*sin(a),.03),(x+.17*cos(a),y+.17*sin(a),.6),.031,oak)
+        path=[(x+d*cos(a),y+d*sin(a),z) for d,z in ((0,.143),(.119,.116),(.185,.047),(.241,.027))]
+        for start,end in zip(path,path[1:]):rod('Scroll foot',start,end,.029,oak)
+        ball('Scroll',path[-1],(.046,.046,.031),oak)
     block(x-.265,y-.265,x+.265,y+.265,0,.668)
 
 
-def puffy(name,center,size,col,tilt=0.0,p=.42):
+def puffy(name,center,size,col,tilt=0.0,p=.42,flare=0):
     """A cushion with a soft square cross section, sloping slightly at the back."""
     x,y,z=center
     w,d,h=[a*.5 for a in size]
-    steps=20
+    steps=44
     verts=[(x+tilt*h,y,z-h)]
     faces=[]
     def curve(q): return (abs(q)**p)*(1 if q>=0 else -1)
-    for j in range(1,12):
-        a=(j/12-.5)*pi
+    for j in range(1,24):
+        a=(j/24-.5)*pi
         b=curve(sin(a))
         for i in range(steps):
             t=i*2*pi/steps
             verts.append((x+curve(cos(a))*w*curve(cos(t))-tilt*h*b,
-                          y+curve(cos(a))*d*curve(sin(t)),z+b*h))
+                          y+curve(cos(a))*d*curve(sin(t))+flare*b,z+b*h))
     verts.append((x-tilt*h,y,z+h))
     for i in range(steps):
         a=1+i
         b=1+(i+1)%steps
         faces.append((0,b,a))
-        for j in range(10):
+        for j in range(22):
             faces.append((a,b,b+steps,a+steps))
             a+=steps
             b+=steps
@@ -186,27 +211,64 @@ def puffy(name,center,size,col,tilt=0.0,p=.42):
 group('L_living')
 cy=2.72
 solid('Sofa base',2.45,cy,1.14,3.07,.35,mauve,.064,.055)
-box('Sofa skirt',(2.47,cy,.1),(1.14,3.085,.136),pink,.022)
-for i in range(22):
-    y=cy+(i-10.5)*.138
-    box('Pleat',(3.041,y,.077),(.023,.013,.096),mauve,.004)
+# Scalloped skirt and fitted piping follow the actual upholstery.
+def piping(label,points,radius,color):
+    path=[Vector(p) for p in points]
+    verts=[];faces=[]
+    for i,p in enumerate(path):
+        t=(path[(i+1)%len(path)]-path[i-1]).normalized()
+        u=t.orthogonal().normalized()
+        if i: u=(last-t*last.dot(t)).normalized()
+        last=u
+        v=t.cross(u)
+        for j in range(8):
+            a=j*pi/4
+            verts.append(p+(u*cos(a)+v*sin(a))*radius)
+            b=i*8+j;c=i*8+(j+1)%8
+            faces.append((b,c,(c+8)%(len(path)*8),(b+8)%(len(path)*8)))
+    seam=mesh(label,verts,faces,color)
+    for poly in seam.data.polygons:poly.use_smooth=True
+
+def soft(q,p=.42):return math.copysign(abs(q)**p,q)
+def hem(t,h):
+    return (2.47+(.592+.009*cos(28*t)-.025*h)*soft(cos(t),.18),
+            cy+(1.585+.01*cos(32*t)-.035*h)*soft(sin(t),.18),
+            .03+h*.146+(.009*cos(38*t)+.004*cos(18*t))*(1-h))
+verts=[];faces=[]
+for j in range(3):
+    for i in range(288):
+        verts.append(hem(i*pi/144,j/2))
+        if j:
+            a=i+288*j;b=(i+1)%288+288*j
+            faces.append((a-288,b-288,b,a))
+mesh('Sofa gathered skirt',verts,faces,pink)
+piping('Skirt stitch',[hem(i*pi/144,1) for i in range(288)],.009,plum)
+piping('Scalloped hem',verts[:288],.0055,plum)
 for i in range(3):
     y=cy+(i-1)*.876
-    puffy('Sofa backrest',(2.09,y,.867),(.43,.904,1.14),pink,.13)
-    puffy('Seat cushion',(2.65,y,.479),(.93,.875,.247),pink)
+    puffy('Sofa backrest',(2.09,y,.867),(.46,.901,1.14),pink,.19)
+    puffy('Seat cushion',(2.65,y,.494),(.93,.875,.276),pink)
+    ts=[t*pi/40 for t in range(80)]
+    piping('Box cushion welt',[(2.65+.465*soft(cos(t)),y+.4375*soft(sin(t)),.494) for t in ts],.007,plum)
+    piping('Sofa welt',[(2.09-.108*soft(sin(t)),y+.451*soft(cos(t)),.867+.571*soft(sin(t))) for t in ts],.0095,plum)
+    if i<2:
+        piping('Backrest seam',[(2.09-.103*soft(sin(t))+.217*soft(cos(t)),y+.438,.867+.535*soft(sin(t))) for t in ts],.009,plum)
 for s in (-1,1):
     y=cy+s*1.433
-    puffy('Upholstered wing',(2.055,y,1.008),(.32,.344,.975),mauve,.19)
-    puffy('Armrest',(2.6,y,.57),(1.02,.29,.61),pink)
-    puffy('Rolled arm',(2.622,y,.82),(1.035,.355,.339),pink,p=.68)
-    ball('Button',(3.141,y,.82),(.013,.024,.024),plum)
-    for angle in (pi/4,-pi/4):
-        box('Tuck',(3.139,y,.82),(.01,.124,.008),plum,rot=(angle,0,0))
+    puffy('Upholstered wing',(2.055,y,1.008),(.395,.344,1.041),mauve,.22,flare=s*.106)
+    puffy('Armrest',(2.6,y,.57),(1.02,.30,.61),pink)
+    puffy('Rolled arm',(2.622,y,.82),(1.035,.395,.385),pink,p=.56)
+    ball('Button',(3.141,y,.82),(.013,.026,.026),plum)
+    ball('Fabric',(3.147,y,.82),(.012,.02,.02),mauve)
+    for i in range(6):
+        a=pi/12+i*pi/3
+        rod('Tufting',(3.143,y,.82),(3.132,y+.071*cos(a),.82+.071*sin(a)),.004,plum)
 
-landscape(.945,2.926,2.12,.56,.62,(1,0),1)
-landscape(.945,4.244,2.12,.56,.62,(1,0),0)
-for i,col in enumerate((teak,'#db9159','#8bb9cb','#dd9860','#8bb9cb')):
-    cyl('Concentric rug',(4.104,cy,.008+i*.004),1.082-i*.241 if i else 1.095,.006,col,64)
+landscape(-.776,2.978,1.927,.546,.641,(1,0),1)
+landscape(-.776,4.128,2.595,.546,.641,(1,0),0)
+for i,(r,col) in enumerate([(1.046,dark),(1.031,'#dd9860'),(.813,dark),(.801,'#77b3ca'),(.577,dark),(.565,'#dd9860'),(.332,dark),(.321,'#77b3ca')]):
+    oval=cyl('Concentric rug',(4.104,cy,.006+i*.0026),r,.004,col,100)
+    oval.scale.y=1.46
 side_table(2.339,.854)
 lamp(2.339,.854,.669)
 
@@ -249,28 +311,76 @@ cyl('Vase lip',(4.291,5.022,1.054),.085,.057,'#f1c596')
 for i in range(5):
     b=4.291+.15*cos(i*2.42),5.022+.082*sin(i*2.42),1.305+.05*sin(i)
     rod('Stem',(4.291,5.022,1.054),b,.008,pine)
-    ball('Flower',b,(.059,.054,.068),('#e97458','#f9cb59')[i%2])
+    ball('Leaves',b,(.123,.107,.117),('#1f7151','#33894d')[i%2])
+    for j in range(6):
+        angle=j*pi/3
+        ball('Daisy',(b[0]+.032*cos(angle),b[1]-.103,b[2]+.032*sin(angle)),(.023,.016,.022),'#ed7253')
+    ball('Stamen',(b[0],b[1]-.121,b[2]),(.018,.014,.018),gold)
 side_table(5.192,4.901)
 lamp(5.192,4.901,.669)
+box('Turntable',(3.841,5.017,.793),(.581,.362,.092),'#344452',.012)
+cyl('Record',(3.791,5.01,.855),.153,.024,ink,48)
+cyl('Label',(3.791,5.01,.87),.057,.008,'#d68f55',36)
+rod('Pickup',(4.073,5.139,.881),(3.953,4.946,.897),.012,steel)
+box('Dust cover',(3.841,5.078,.963),(.586,.297,.026),'#456473',.009,(.87,0,0))
+box('Light switches',(2.989,5.25,1.367),(.223,.042,.155),ivory,.012)
 for i in range(3):
-    landscape(3.302+i*.54,5.274,1.863+.266*(i%2),.38,.486,(0,-1),i)
+    box('Toggle',(2.934+i*.057,5.219,1.37),(.028,.03,.069),steel,.006)
+
+
+def cloth(name,pt,n,levels,col,seam,reverse=False,closed=False):
+    """Sample a continuous drape. Narrow rows in the weave carry the hem."""
+    stride=n if closed else n+1
+    vertices=[pt(i/n,t) for t,_ in levels for i in range(stride)]
+    faces=[]
+    for j in range(len(levels)-1):
+        for i in range(n):
+            a=j*stride+i
+            b=j*stride+(i+1)%stride
+            q=(a,b,b+stride,a+stride)
+            faces.append(q[::-1] if reverse else q)
+    fabric=mesh(name,vertices,faces,col).data
+    fabric.materials.append(mat(seam))
+    for face in fabric.polygons:
+        face.use_smooth=True
+        face.material_index=levels[face.index//n][1]
 
 
 def curtains(x,y,z,w,h,side,col,shading):
     nx,ny=side
     def pt(a,b,d):
         return (x-ny*a+nx*d,y+nx*a+ny*d,z+b)
-    rod('Curtain rail',pt(-w*.61,h*.54,.16),pt(w*.61,h*.54,.16),.024,teak)
+    # Leave the side cupboards clear of both the hardware and the ruffles.
+    rod('Curtain rail',pt(-w*.56,h*.582,.14),pt(w*.56,h*.582,.14),.018,teak)
     for sign in (-1,1):
-        ball('Finial',pt(sign*w*.61,h*.54,.16),(.052,.052,.052),honey)
-        for i in range(4):
-            a=(.532-i*.044)*w*sign
-            p=pt(a,0,.139+i%2*.041)
-            panel('Drape',*p,.065*w,h*1.08,.097,col if i%2 else shading,side,.031)
-    if col=='#edadd8':
-        for i in range(12):
-            p=pt((i-5.5)*w*.091,h*.465,.229)
-            panel('Valance',*p,.104*w,.238,.09,col if i%2 else shading,side,.033)
+        ball('Finial',pt(sign*w*.56,h*.582,.14),(.034,.034,.034),honey)
+        def drape(u,t):
+            # Fan out above the tieback, with three folds that fall free below it.
+            taper=abs(t-.395)
+            width=.077+(.26 if t>.395 else .21)*taper**.86
+            a=.475+.036*taper-width*(.844-u)
+            wave=sin(6*pi*u+1.3*t+.4*sin(4*pi*u))
+            d=.123+(.012+.037*taper)*wave+.019*sin(pi*u)
+            return pt(sign*w*a,h*(-.473+1.052*t)+.012*wave*(1-t),d)
+        cloth('Gathered linen',drape,32,
+              [(0,0),(.012,1),(.018,0)]+[(i/20,0) for i in range(1,21)],
+              col,shading,reverse=sign<0)
+        def sash(u,t):
+            angle=u*2*pi
+            return pt(sign*w*(.445+.05*cos(angle)),
+                      h*(-.058+.018*sin(angle)**2+.045*(t-.5)+.005*cos(angle)),
+                      .132+.053*sin(angle))
+        cloth('Tieback',sash,32,[(0,1),(.12,0),(.88,1),(1,0)],
+              col,shading,reverse=sign<0,closed=True)
+    def valance(u,t):
+        wave=cos(26*pi*u+.37*cos(14*pi*u)+.5*t)
+        edge=.599-.236*(1-t)
+        return pt(w*(u-.5)*(1.079-.031*sin(pi*t)),
+                  h*edge+.009*wave-.01*cos(8*pi*u)*(1-t),
+                  .222+.024*wave+.017*cos(2*pi*t)-.022*t)
+    cloth('Ruffled valance',valance,128,
+          [(0,0),(.038,1),(.061,0),(.18,0),(.38,0),(.56,0),(.664,1),
+           (.709,0),(.872,0),(.98,1),(1,0)],col,shading)
 
 
 def chair(x,y,nx,ny,finish=oak):
@@ -280,12 +390,11 @@ def chair(x,y,nx,ny,finish=oak):
     for i in (-1,1):
         for j in (-1,1):
             rod('Chair leg',pt(.185*i,.185*j,.018),pt(.16*i,.16*j,.455),.028,finish)
-    for i in range(-2,3):
-        rod('Spindle',pt(i*.093,-.177,.47),pt(i*.095,-.205,1.015-.019*i*i),
-            .023 if abs(i)==2 else .016,finish)
-    for i in range(-2,2):
-        rod('Bentwood',pt(i*.095,-.205,1.015-.019*i*i),
-            pt((i+1)*.095,-.205,1.015-.019*(i+1)**2),.031,finish)
+    for i in (-1.5,-.5,.5,1.5):
+        rod('Spindle',pt(i*.116,-.177,.47),pt(i*.116,-.21,.848),.014,finish)
+    panel('Maple chair back',*pt(0,-.21,.924),.459,.267,.054,finish,(nx,ny),.024)
+    for i in (-1,1):
+        rod('Stretcher',pt(.173*i,-.176,.224),pt(.173*i,.176,.224),.013,finish)
 
 
 def table(x,y,w,d,col):
@@ -294,10 +403,24 @@ def table(x,y,w,d,col):
         for j in [-1,1]:
             a,b=x+i*(w/2-.108),y+j*(d/2-.108)
             cyl('Turned leg',(a,b,.389),.051,.771,oak,12)
-    box('Tablecloth',(x,y,.777),(w+.036,d+.036,.055),col,.024)
-    for i in [-1,1]:
-        box('Tablecloth hem',(x+i*(w/2+.01),y,.639),(.035,d+.031,.299),col,.014)
-        box('Tablecloth hem',(x,y+i*(d/2+.01),.639),(w+.031,.033,.299),col,.014)
+    # Lay the cloth around a rounded rectangle. A little extra fabric
+    # gathers at the corners and the hem rises over the chair seats.
+    def skirt(u,t):
+        a=u*2*pi
+        cx,cy=cos(a),sin(a)
+        scale=(abs(cx)**64+abs(cy)**64)**(-1/64)
+        if t<0:
+            return (x+cx*scale*(w*.5-.006),y+cy*scale*(d*.5-.006),.805)
+        corner=abs(sin(a*2))**28
+        wave=sin(32*a)*corner+sin(20*a+.3)*.21
+        fold=.008+t**1.4*(.022+.039*corner+.028*wave)
+        z=.799-t*(.283+.04*corner+.016*wave)
+        return (x+cx*scale*(w*.5+fold),y+cy*scale*(d*.5+fold),z)
+    n=288
+    mesh('Tablecloth',[skirt(i/n,-1) for i in range(n)],[tuple(range(n))],col)
+    cloth('Pleated skirt',skirt,n,
+          [(-1,0),(0,0),(.06,0),(.19,0),(.4,0),(.66,0),(.89,0),(.934,1),(.95,0),(1,0)],
+          col,'#d88caf' if col!='#f3f2e3' else '#dfd9bb',reverse=True,closed=True)
     block(x-w/2,y-d/2,x+w/2,y+d/2,0,.801)
 
 
@@ -318,38 +441,86 @@ def place_setting(x,y,nx,ny):
 
 
 group('L_breakfast')
-table(-3.405,2.721,1.035,1.935,'#e1a2c8')
+table(-3.405,2.721,1.035,1.935,'#eeafd0')
 for s in (-1,1):
-    chair(-3.405,2.721+1.106*s,0,-s)
+    chair(-3.405,2.721+1.106*s,0,-s,'#b86826')
     place_setting(-3.405,2.721+.736*s,0,-s)
     for d in (-1,1):
-        chair(-3.405+.672*s,2.721+d*.361,-s,0)
+        chair(-3.405+.672*s,2.721+d*.361,-s,0,'#b86826')
         place_setting(-3.405+.276*s,2.721+d*.361,-s,0)
 
 
 group('L_kitchen')
-counter='#d3dcca'
+counter='#fffbe1'
+maple,apricot,caramel='#e9a852','#f4b765','#bb7538'
+
+
+def splash(x,y,side,length):
+    nx,ny=side
+    def pt(u,v,z): return x-ny*u+nx*v,y+nx*u+ny*v,z
+    n=round(length/.144)
+    pitch=length/n
+    panel('Grout',*pt(0,.009,1.34),length,.78,.018,'#cfc9a3',side)['ink']=False
+    for i in range(n):
+        for j in range(5):
+            tile=panel('Glazed tile',*pt((i+.5-n/2)*pitch,.022,1.029+j*.156),
+                       pitch-.004,.152,.009,('#eeeacd','#f3f0d2')[(i+j)%2],side)
+            tile['ink']=False
+    panel('Backsplash',*pt(0,.033,1.018),length,.142,.052,'#f3ecd6',side,.01)
+
+
+splash(-5.90,.875,(1,0),1.54)
+splash(-5.90,3.358,(1,0),.431)
+splash(-5.266,.103,(0,1),1.252)
+splash(-1.966,.103,(0,1),1.814)
+splash(-.951,3.14,(-1,0),1.7)
+
+
 def cabinets(x,y,side,w,count,upper=False,top=1.72):
     nx,ny=side
     depth=.378 if upper else .606
     z1,z2=(top,2.71) if upper else (.065,.907)
     def pt(a,d,z): return x-ny*a+nx*d,y+nx*a+ny*d,z
-    panel('Cupboard',*pt(0,depth/2,(z1+z2)/2),w,z2-z1,depth,oak,side,.008)
+    panel('Cupboard',*pt(0,depth/2,(z1+z2)/2),w,z2-z1,depth,caramel,side,.008)
     panel('Cornice' if upper else 'Worktop',*pt(0,depth/2+.006,z2+.021),
-          w+.011,.055,depth+.043,honey if upper else counter,side,.012)
+          w+.011,.055,depth+.043,apricot if upper else counter,side,.012)
     if not upper:
-        panel('Toe kick',*pt(0,depth/2,.052),w-.032,.096,depth-.05,dark,side)
+        panel('Toe kick',*pt(0,depth/2,.052),w-.032,.096,depth-.05,'#9a5627',side)
         p=pt(0,depth/2,0)
         a,b=(depth/2,w/2) if nx else (w/2,depth/2)
         block(p[0]-a,p[1]-b,p[0]+a,p[1]+b,0,z2+.041)
+    def pull(a,z):
+        rod('Knob stem',pt(a,depth+.031,z),pt(a,depth+.06,z),.012,'#86511f')
+        ball('Brass rim',pt(a,depth+.059,z),(.025,.025,.025),'#995228')
+        ball('Brass pull',pt(a,depth+.067,z),(.021,.021,.021),'#ffca68')
+    def front(a,bottom,height,label):
+        panel(label,*pt(a,depth+.01,bottom+height/2),w/count-.014,height,
+              .033,maple,side,.009)
+        panel('Recess',*pt(a,depth+.027,bottom+height/2),w/count-.075,
+              height-.061,.006,'#a76427',side)['ink']=False
+        panel('Inlay',*pt(a,depth+.031,bottom+height/2),w/count-.086,
+              height-.072,.009,apricot,side,.004)
     for i in range(count):
         u=w*((i+.5)/count-.5)
-        p=pt(u,depth+.012,(z1+z2)/2)
-        panel('Shaker door',*p,w/count-.018,z2-z1-.027,.035,honey,side,.015)
-        panel('Inset',*pt(u,depth+.033,p[2]),w/count-.103,z2-z1-.11,.015,'#ca9353',side)
-        handle=pt(u+(.5*w/count-.092)*(1 if i%2==0 else -1),
-                  depth+.069,z1+.126 if upper else z2-.118)
-        ball('Knob',handle,(.027,.027,.027),teak)
+        if not upper and ((nx==1 and i==count-1) or (ny==1 and i==count-1)):
+            continue # dishwasher and inaccessible inside corner
+        edge=1 if i%2==0 else -1
+        top_z=z2-.012
+        if not upper:
+            front(u,top_z-.183,.183,'Drawer front')
+            if nx==1 and i in (2,3):
+                for z in (top_z-.066,top_z-.111):
+                    panel('Sink vent',*pt(u,depth+.037,z),.208,.013,.007,caramel,side,.002)
+            elif not (ny==1 and i==4):
+                pull(u,top_z-.093)
+            top_z-=.199
+        front(u,z1+.012,top_z-z1-.012,'Shaker door')
+        if upper or not (ny==1 and i==4): # hidden by the striped dish towel
+            pull(u+edge*(.5*w/count-.092),z1+.104 if upper else top_z-.092)
+        for height in (z1+.107,top_z-.092):
+            a=u-edge*(.5*w/count-.011)
+            cyl('Barrel hinge',pt(a,depth+.027,height),.01,.066,'#9b6531',12)
+            cyl('Hinge pin',pt(a,depth+.027,height),.011,.022,'#ffd177',12)
 
 
 cabinets(-5.903,2.114,(1,0),2.825,5)
@@ -368,12 +539,17 @@ curtains(3.75,.101,1.76,1.65,1.43,(0,1),'#f6d889','#dbb264')
 box('Sink rim',(-5.572,2.4,.972),(.499,.933,.051),steel,.029)
 box('Sink bowl',(-5.55,2.4,.999),(.371,.812,.021),'#66828d',.011)
 cyl('Plug',(-5.567,2.4,1.012),.052,.012,steel)
-rod('Faucet',(-5.809,2.4,.933),(-5.809,2.4,1.291),.029,steel)
-rod('Spout',(-5.809,2.4,1.28),(-5.612,2.4,1.28),.028,steel)
-cyl('Aerator',(-5.612,2.4,1.249),.032,.089,steel)
+cyl('Faucet base',(-5.739,2.4,1.024),.048,.086,steel,24)
+rod('Faucet',(-5.739,2.4,1.061),(-5.739,2.4,1.134),.025,steel)
+def spout(u,v):
+    a,b=pi*v,2*pi*u
+    r=.023*cos(b)
+    return -5.624-(.115+r)*cos(a),2.4+.023*sin(b),1.134+(.135+r)*sin(a)
+cloth('Gooseneck',spout,16,[(j/24,0) for j in range(25)],steel,steel,reverse=True,closed=True)
+cyl('Aerator',(-5.509,2.4,1.121),.028,.042,steel)
 for i in (-1,1):
-    cyl('Tap',(-5.809,2.4+i*.137,1.027),.043,.067,steel)
-    cyl('Hot and cold',(-5.809,2.4+i*.137,1.066),.021,.01,'#c2514a' if i==1 else '#4c86a2')
+    cyl('Tap',(-5.739,2.4+i*.137,1.027),.043,.067,steel)
+    cyl('Hot and cold',(-5.739,2.4+i*.137,1.066),.021,.01,'#c2514a' if i==1 else '#4c86a2')
 box('Dishwasher',(-5.262,3.249,.494),(.056,.57,.85),ivory,.014)
 box('Dishwasher controls',(-5.225,3.249,.805),(.021,.57,.115),steel,.006)
 
@@ -394,6 +570,10 @@ for i in range(4):
     cyl('Burner',(x,y,.977),.131,.035,ink)
     cyl('Hotplate',(x,y,.992),.082,.026,'#484e56')
     cyl('Temperature dial',(-1.674,3.155+i*.2,.852),.048,.067,ink,16,(0,pi/2,0))
+    box('Dial marker',(-1.709,3.155+i*.2,.863),(.009,.007,.055),ivory,.002,(-.51,0,0))
+box('Tea towel',(-1.803,3.455,.607),(.033,.299,.287),'#6abdba',.011)
+for z in (.493,.513):
+    box('Embroidered stripe',(-1.821,3.455,z),(.006,.296,.008),ivory,.002)
 box('Range hood',(-1.269,3.452,1.9),(.632,1.033,.226),steel,.044)
 box('Extractor',(-1.164,3.452,2.338),(.421,.551,.869),steel,.019)
 box('Extractor grille',(-1.269,3.452,1.774),(.595,.931,.045),ink,.017)
@@ -406,9 +586,28 @@ cyl('Carafe lid',(-5.424,1.151,1.247),.105,.041,steel)
 box('Pot handle',(-5.424,1.282,1.163),(.039,.085,.136),ink,.008)
 ball('Power indicator',(-5.303,1.24,1.361),(.009,.019,.019),'#93d799')
 action('coffee','咖啡机',(-5.42,1.1,1.15),1.85)
-box('Toaster',(-2.35,.425,1.105),(.357,.243,.291),steel,.043)
+box('Toaster',(-5.045,.425,1.105),(.357,.243,.291),steel,.043)
 for i in (-1,1):
-    box('Bread slot',(-2.35,.425+i*.051,1.254),(.256,.041,.012),ink,.005)
+    box('Bread slot',(-5.045,.425+i*.051,1.254),(.256,.041,.012),ink,.005)
+
+# Ivory microwave on the short run between the dry goods and the window.
+mx=-2.495
+box('Microwave',(mx,.394,1.164),(.694,.445,.405),'#efedf6',.019)
+box('Door gasket',(mx+.071,.619,1.174),(.493,.024,.334),'#656374',.01)
+box('Microwave glass',(mx+.079,.635,1.174),(.441,.017,.291),'#446e75',.007)
+for i in (-1,1):
+    rod('Reflected light',(mx+.144+.035*i,.646,1.147),
+        (mx+.075+.035*i,.646,1.219),.003,'#83afb6')
+box('Latch',(mx-.192,.649,1.171),(.038,.054,.294),ink,.017)
+box('Display',(mx-.272,.622,1.31),(.104,.021,.054),'#26464a',.005)
+box('Keypad',(mx-.272,.622,1.177),(.107,.018,.16),'#636574',.004)
+for i in range(12):
+    box('Key',(mx-.272+.034*(i%3-1),.634,1.234-(i//3)*.038),
+        (.029,.012,.032),'#bfbdca' if i!=11 else '#d87169',.004)
+box('Release button',(mx-.272,.631,1.043),(.102,.027,.056),ink,.006)
+for i in (-1,1):
+    for j in (-1,1):
+        cyl('Foot',(mx+.275*i,.394+.167*j,.965),.024,.022,ink,12)
 box('Wall phone',(-5.375,5.234,1.604),(.207,.099,.448),ivory,.032)
 box('Handset',(-5.424,5.131,1.612),(.078,.094,.401),'#eddfb1',.029)
 for i in range(9):

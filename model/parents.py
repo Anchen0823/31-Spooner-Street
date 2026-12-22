@@ -5,7 +5,7 @@ and profile views. All sections, seams and cut lines below are geometry.
 """
 from math import sin, cos, pi, sqrt, exp
 from mathutils import Vector
-from kit import group, mesh, ball
+from kit import group, mesh
 
 pivots = {
     'peter': {'head': [0,0,1.376]},
@@ -14,10 +14,11 @@ pivots = {
 black = '#241d26'
 white = '#fffdfb'
 skin = '#ffceb0'
-shade = '#ca8566'
-hair = '#783b22'
-green = '#146337'
-mint = '#39b99f'
+shade = '#ac644e'
+hair = '#783a25'
+green = '#196436'
+mint = '#38c4ad'
+porcelain = '#ffddb6'
 
 
 def smooth(name, verts, faces, col):
@@ -46,9 +47,42 @@ def shell(name,verts,n,col):
     return smooth(name,verts,quads+[tuple(reversed(range(n))),tuple(range(end,end+n))],col)
 
 
-def shape(name, rows, col, n=24, steps=2, warp=None):
+def ball(name, pos, radii, col):
+    # Large enough to resolve the eye line in the character selector.
+    x,y,z=pos
+    w,d,h=radii
+    n=40 if max(radii)>.04 else 20
+    ring=[]
+    for k in range(n//2+1):
+        b=min(pi/2-.008,max(.008-pi/2,k*2*pi/n-pi/2))
+        for j in range(n):
+            a=j*2*pi/n
+            ring.append((x+w*cos(b)*sin(a),y-d*cos(b)*cos(a),z+h*sin(b)))
+    return shell(name,ring,n,col)
+
+
+def sections(rows,steps):
+    return spline([tuple(r)+(0,)*(5-len(r)) for r in rows],steps)
+
+
+def surface(rows,steps=3,warp=None):
+    """Evaluate the front surface to lay ink strokes directly on the form."""
+    path=sections(rows,steps)
+    def at(x,z,offset=.002):
+        for lo,hi in zip(path,path[1:]):
+            if lo[0]<=z<=hi[0]:
+                t=(z-lo[0])/(hi[0]-lo[0])
+                w,d,y,cx=[a+t*(b-a) for a,b in zip(lo[1:],hi[1:])]
+                y-=d*sqrt(max(0,1-((x-cx)/w)**2))
+                if warp: x,y,z=warp(x,y,z,0)
+                return x,y-offset,z
+        raise ValueError((x,z,'outside section range'))
+    return at
+
+
+def shape(name, rows, col, n=32, steps=3, warp=None):
     # z, half width, half depth, optional Y and X displacements
-    guide=spline([tuple(r)+(0,)*(5-len(r)) for r in rows],steps)
+    guide=sections(rows,steps)
     verts=[]
     for z,w,d,y0,x0 in guide:
         for i in range(n):
@@ -59,7 +93,7 @@ def shape(name, rows, col, n=24, steps=2, warp=None):
     return shell(name,verts,n,col)
 
 
-def pen(name,points,size=.003,col=black,steps=3,n=6):
+def pen(name,points,size=.003,col=black,steps=4,n=8):
     # Parallel transport avoids twisting as the line turns a corner.
     path=[Vector(p) for p in spline(points,steps)]
     verts=[]
@@ -74,7 +108,7 @@ def pen(name,points,size=.003,col=black,steps=3,n=6):
     return shell(name,verts,n,col)
 
 
-def orbit(name,fn,col=black,width=.003,n=28):
+def orbit(name,fn,col=black,width=.003,n=48):
     return pen(name,[fn(i*pi*2/n) for i in range(n+1)],width,col,1)
 
 
@@ -90,17 +124,17 @@ def patch(name, outline, col, stroke=.0025, line=black):
 def eye(s,x,y,z,r,spectacles):
     x*=s
     # The dark margin follows the eye rather than a flat decal.
-    depth=r*.78
+    depth=r*.74
     ball('Sclera',(x,y,z),(r,depth,r),white)
-    ball('Pupil',(x-.004*s,y-depth,z+.004),(.009,.0048,.01),black)
+    ball('Pupil',(x-.004*s,y-depth,z+.002),(.009,.0048,.0095),black)
     orbit('Wire rim' if spectacles else 'Lash line',
           lambda a:(x+r*cos(a),y-.012,z+r*sin(a)),black,.0054 if spectacles else .0037)
     # Curve a lid around the eyeball, stopping short of the pupil.
     if spectacles:
-        cols,rows=18,7
+        cols,rows=32,9
         vv=[]
         for k in range(rows):
-            b=.56+(pi/2-.56-.004)*k/(rows-1)
+            b=.50+(pi/2-.50-.004)*k/(rows-1)
             for j in range(cols+1):
                 a=pi*(j/cols-.5)
                 vv.append((x+r*1.02*sin(a)*cos(b),y-.003-depth*cos(a)*cos(b),z+r*1.02*sin(b)))
@@ -109,88 +143,109 @@ def eye(s,x,y,z,r,spectacles):
         pen('Lid line',vv[:cols+1],.0027,black,1)
     else:
         for j in range(3):
-            a=.09+j*.335
+            a=.06+j*.33
             p=(x+s*r*cos(a),y-.013,z+r*sin(a))
-            pen('Eyelash',[p,(p[0]+s*.009,y-.013,p[2]+.006),
-                           (p[0]+s*(.015-.003*j),y-.012,p[2]+.016+.003*j)],.0027)
+            pen('Eyelash',[p,(p[0]+s*.009,y-.014,p[2]+.006),
+                           (p[0]+s*(.017-.004*j),y-.016,p[2]+.018+.003*j)],.0032)
 
 
-def hand(s,x,y,z,r):
+def hand(s,x,y,z,r,tone=skin):
     # Thumb and three curved fingers.
-    ball('Palm',(s*x,y,z),(r*.78,r*1.06,r*1.03),skin)
+    ball('Palm',(s*x,y,z),(r*.77,r*1.04,r*.93),tone)
     for i in range(3):
-        d=(i-1)*r*.605
+        d=(i-1)*r*.68
         h=(1-.17*abs(i-1))*r
         shape('Finger',[
-            (z-1.44*h,.116*r,.108*r,y+d-.295*r,s*(x-.124*r)),
-            (z-1.33*h,.331*r,.305*r,y+d-.232*r,s*(x-.061*r)),
-            (z-1.045*h,.375*r,.35*r,y+d-.146*r,s*(x+.086*r)),
-            (z-.63*h,.344*r,.345*r,y+d,s*(x+.201*r)),
-            (z-.24*h,.29*r,.31*r,y+d,s*(x+.117*r)),
-            (z-.13*h,.173*r,.196*r,y+d,s*x)],skin,10)
+            (z-1.52*h,.09*r,.09*r,y+d-.23*r,s*(x-.253*r)),
+            (z-1.43*h,.29*r,.262*r,y+d-.19*r,s*(x-.192*r)),
+            (z-1.15*h,.381*r,.351*r,y+d-.102*r,s*(x+.035*r)),
+            (z-.73*h,.421*r,.361*r,y+d,s*(x+.265*r)),
+            (z-.32*h,.369*r,.32*r,y+d,s*(x+.206*r)),
+            (z-.09*h,.128*r,.157*r,y+d,s*x)],tone,16)
     pen('Thumb',[(s*(x-.18*r),y-.58*r,z+.41*r),
                  (s*(x-.22*r),y-.87*r,z+.038*r),
-                 (s*(x-.34*r),y-1.044*r,z-.373*r)],r*.296,skin,3,10)
-    ball('Thumb tip',(s*(x-.34*r),y-1.044*r,z-.373*r),(r*.31,r*.31,r*.332),skin)
+                 (s*(x-.34*r),y-1.044*r,z-.373*r)],r*.296,tone,4,16)
+    ball('Thumb tip',(s*(x-.34*r),y-1.044*r,z-.373*r),(r*.31,r*.31,r*.332),tone)
 
 
 def peter_head():
     group('Rig_peter_head')
-    # Sculpt the split chin into the jaw rather than intersecting separate spheres.
+    # A continuous jaw and round cranium. Confine the lower lip and cleft to
+    # the front of the face so the cheeks keep a clean profile in side view.
+    rows=[
+        (1.191,.029,.048,-.302),(1.252,.149,.179,-.167),(1.348,.276,.282,-.031),
+        (1.41,.296,.303,.001),(1.447,.296,.299,.005),
+        (1.468,.296,.296,.007),(1.49,.296,.295,.007),(1.518,.296,.294,.007),
+        (1.537,.295,.294,.006),(1.562,.294,.294,.005),(1.583,.292,.293,.004),
+        (1.605,.29,.292,.004),(1.629,.287,.288,.004),(1.653,.284,.28,.005),
+        (1.697,.278,.257,.009),(1.75,.256,.231,.016),
+        (1.796,.223,.208,.024),(1.844,.175,.17,.03),
+        (1.878,.112,.108,.032),(1.895,.02,.019,.032)]
     def jaw(x,y,z,a):
-        if y<-.21:
-            d=((abs(x)-.046)/.061)**2+((z-1.506)/.056)**2
-            y-=.053*exp(-1.58*d)
-            y-=.009*exp(-1.1*((x/.09)**2+((z-1.535)/.065)**2))
+        if y<-.17:
+            t=((abs(x)-.049)/.061)**2+((z-1.508)/.051)**2
+            y-=.052*exp(-1.12*t*t)-.005*exp(-((x/.011)**2+((z-1.474)/.031)**2))
+            y-=.026*exp(-((x/.115)**2+((z-1.607)/.025)**2))
+            y+=.012*exp(-((x/.091)**2+((z-1.649)/.015)**2))
         return x,y,z
-    shape('Face',[
-        (1.213,.027,.065,-.296),(1.267,.137,.168,-.181),(1.363,.274,.281,-.025),
-        (1.439,.295,.297,.002),(1.464,.297,.297,.003),(1.49,.297,.296,.001),
-        (1.516,.297,.292,-.003),(1.542,.297,.286,-.009),(1.568,.294,.284,-.014),
-        (1.589,.29,.281,-.025),(1.618,.288,.285,-.027),(1.656,.282,.273,-.006),
-        (1.709,.273,.254,.019),(1.754,.246,.237,.03),
-        (1.808,.208,.207,.035),(1.852,.157,.156,.04),
-        (1.881,.104,.097,.046),(1.895,.019,.018,.046)],skin,96,2,jaw)
+    shape('Face',rows,skin,112,3,jaw)
+    front=surface(rows,3,jaw)
+    def trace(name,points,r=.0037,col=black):
+        pen(name,[front(x,z) for x,z in spline(points,6)],r,col,1)
     for s in (-1,1):
-        contour=[]
-        for x,z in ((.001,1.483),(.021,1.464),(.05,1.453),(.083,1.461),(.1,1.478),(.104,1.51)):
-            contour.append(jaw(s*x,-.298*sqrt(1-(x/.297)**2),z,0))
-        pen('Chin contour',contour,.0041,'#753d31')
-    pen('Smile',[(-.111,-.254,1.662),(-.071,-.285,1.644),(-.023,-.298,1.638),
-                 (.028,-.298,1.638),(.072,-.284,1.645),(.111,-.25,1.666)],.0044)
+        trace('Chin contour',[(0,1.484),(s*.012,1.47),(s*.04,1.458),(s*.07,1.46),
+                            (s*.097,1.478),(s*.106,1.505),(s*.101,1.528)],.004,'#592e2a')
+    trace('Smile',[(-.116,1.659),(-.087,1.646),(-.034,1.638),
+                  (.026,1.637),(.081,1.642),(.112,1.654)],.0046)
     for s in (-1,1):
-        pen('Smile corner',[(s*.104,-.249,1.674),(s*.111,-.254,1.664),
-                             (s*.122,-.256,1.656)],.0034)
-        ball('Ear',(s*.23,.009,1.768),(.039,.047,.055),skin)
-        pen('Ear fold',[(s*.261,-.013,1.773),(s*.27,-.006,1.79),
-                         (s*.27,.009,1.779),(s*.262,.002,1.759)],.003,shade)
-        eye(s,.064,-.222,1.764,.057,True)
-        pen('Temple',[(s*.12,-.234,1.775),(s*.17,-.188,1.779),
-                      (s*.219,-.092,1.787),(s*.235,.012,1.801)],.0047)
-    pen('Bridge',[(-.011,-.236,1.771),(0,-.249,1.781),(.011,-.236,1.771)],.0051)
-    ball('Nose',(0,-.275,1.706),(.066,.075,.043),skin)
-    pen('Lower nose',[(-.057,-.299,1.69),(-.035,-.312,1.676),(.001,-.3,1.665),
-                      (.045,-.299,1.677),(.061,-.301,1.701)],.0033,'#743f32')
-    # Rounded brown crop with a lifted forelock and pointed sideburns.
-    def crop(x,y,z,a):
-        f=max(0,cos(a))
-        return (x,y-.025*f*f,z+max(0,(1.9-z)/.12)*(.067*f+.012*sin(3*a)))
-    shape('Hair',[(1.774,.227,.227,.041),(1.814,.22,.212,.043),
-       (1.854,.17,.181,.046),(1.888,.113,.116,.044),
-       (1.904,.069,.075,.042),(1.911,.009,.009,.04)],hair,32,2,crop)
-    for s in (-1,1):
-        patch('Sideburn',[(s*.213,-.122,1.818),(s*.227,-.1,1.743),
-               (s*.245,-.042,1.743),(s*.227,-.049,1.819)],hair,.0025,'#552e23')
-    patch('Forelock',[(-.185,-.137,1.839),(-.153,-.177,1.812),(-.078,-.211,1.824),
-                     (.004,-.218,1.842),(.091,-.193,1.849),
-                     (.146,-.161,1.843),(.085,-.135,1.872),(-.106,-.128,1.863)],hair,.003,'#552e23')
+        dz=.005 if s<0 else 0
+        trace('Smile corner',[(s*.106,1.664+dz),(s*.114,1.654+dz),(s*.126,1.648+dz)])
+        ball('Ear',(s*.25,.012,1.764),(.034,.044,.047),skin)
+        pen('Ear fold',[(s*.277,-.013,1.771),(s*.28,.002,1.784),
+                         (s*.283,.017,1.773),(s*.282,.004,1.755)],.0034,shade)
+        eye(s,.066,-.222,1.761,.056,True)
+        pen('Temple',[(s*.121,-.235,1.775),(s*.17,-.193,1.779),
+                      (s*.227,-.106,1.787),(s*.253,.013,1.805)],.0043)
+    pen('Bridge',[(-.012,-.236,1.771),(0,-.251,1.781),(.012,-.236,1.771)],.0051)
+    nose=[(1.656,.009,.011,-.297),(1.663,.034,.037,-.292),
+        (1.68,.056,.061,-.286),(1.706,.061,.066,-.282),
+        (1.727,.051,.054,-.273),(1.742,.029,.039,-.263),(1.748,.007,.011,-.259)]
+    shape('Nose',nose,skin,44)
+    pen('Lower nose',[(.057*sin(a),-.308,1.704-.046*cos(a))
+         for a in [(j/16-1)*1.08 for j in range(33)]],.0034,'#6e3c2b',1)
+
+    # The cap follows the brow, dips into both sideburns and ends in a
+    # swept point above the right lens. Each strand is part of the cap.
+    def hairline(a):
+        q=abs(a)
+        lift=.068*max(0,cos(a))**.7
+        dip=.056*exp(-((q-1.18)/.134)**4)
+        tip=.014*exp(-((a+.48)/.44)**2)
+        z=1.771+lift-dip-tip
+        w=.243-.91*(z-1.788)
+        d=.226-.73*(z-1.788)
+        return w*sin(a),.024-d*cos(a)-.022*max(0,cos(a))**3,z
+    n=128
+    verts=[]
+    for k in range(15):
+        b=(pi/2-.006)*k/14
+        for j in range(n):
+            a=(2*j/n-1)*pi
+            x,y,z=hairline(a)
+            # Move out over the temple before tapering away at the crown.
+            w=cos(b)
+            x=w*(x+.017*sin(2*b)*sin(a))+.012*sin(b)
+            y=.033+w*(y-.033-.018*sin(2*b)*cos(a))
+            verts.append((x,y,z+(1.911-z)*sin(b)))
+    shell('Swept crop',verts,n,hair)
+    pen('Hairline',[hairline((j/56-1)*1.41) for j in range(113)],.0035,'#4c281e',1)
 
 
 def peter_body():
     group('Rig_peter_body')
-    shape('Seat',[(.388,.082,.176,.013),(.425,.288,.28,.032),
+    shape('Seat',[(.388,.082,.176,.013),(.425,.31,.28,.032),
        (.49,.396,.372,.043),(.572,.468,.45,.051),
-       (.66,.501,.479,.052),(.729,.472,.458,.051)],green,30)
+       (.66,.501,.479,.052),(.729,.472,.458,.051)],green,48)
     def sag(x,y,z,a): return x,y,z-.069*cos(a)
     shape('Belt',[(.653,.493,.48,.041),(.663,.502,.487,.041),
                   (.719,.501,.486,.041),(.73,.484,.468,.041)],'#28252b',32,2,sag)
@@ -204,7 +259,7 @@ def peter_body():
     shape('Shirt',[(.708,.442,.452,.027),(.729,.492,.487,.036),
          (.775,.525,.511,.031),(.862,.526,.495,.023),(.977,.471,.444,.021),
          (1.132,.407,.399,.009),(1.246,.399,.357,.021),(1.373,.374,.312,.037),
-         (1.444,.318,.257,.046),(1.467,.218,.171,.031)],white,36,2,
+         (1.444,.318,.257,.046),(1.467,.218,.171,.031)],white,56,4,
          lambda x,y,z,a:(x,y,z-.054*cos(a)*max(0,(1-z)/.292)))
     pen('Placket',[(0,-.464,.676),(0,-.483,.738),(0,-.479,.827),
          (0,-.438,.963),(0,-.397,1.124),(0,-.354,1.225)],.0043,'#4c4352')
@@ -212,10 +267,10 @@ def peter_body():
         ball('Button rim',(-.026,y,z),(.012,.009,.012),black)
         ball('Button',(-.026,y-.004,z),(.008,.008,.008),white)
     for s in (-1,1):
-        patch('Collar',[(0,-.362,1.222),(s*.057,-.395,1.17),
-                (s*.194,-.307,1.253),(s*.271,-.215,1.328),(s*.321,-.144,1.389),
-                (s*.277,-.094,1.465),(s*.255,-.187,1.391),(s*.189,-.272,1.326),
-                (s*.097,-.332,1.267)],white,.0043,'#463d43')
+        patch('Collar',[(0,-.367,1.211),(s*.034,-.381,1.2),(s*.068,-.382,1.157),
+                (s*.17,-.33,1.223),(s*.266,-.242,1.308),(s*.325,-.148,1.383),
+                (s*.291,-.1,1.447),(s*.257,-.192,1.379),(s*.183,-.275,1.306),
+                (s*.084,-.346,1.247)],white,.0043,'#463d43')
         pen('Shirt crease',[(s*.236,-.423,.721),(s*.302,-.393,.735),
                       (s*.338,-.374,.761)],.0032,'#696776')
         pen('Sleeve seam',[(s*.397,-.142,1.035),(s*.378,-.18,1.101),
@@ -230,7 +285,7 @@ def peter_limb(s,key):
        (.948,.116,.132,.002,s*.545),(1.022,.146,.164,.006,s*.536),
        (1.139,.153,.171,.011,s*.501),(1.271,.145,.17,.016,s*.439),
        (1.372,.123,.135,.02,s*.371),(1.433,.064,.088,.024,s*.313),
-       (1.449,.027,.029,.024,s*.284)],white,20)
+       (1.449,.027,.029,.024,s*.284)],white,32)
     def tilt(x,y,z,a):return x,y,z-.043*sin(a)*s
     shape('Rolled sleeve',[(.941,.121,.142,.003,s*.551),
         (.962,.152,.169,.004,s*.544),(.996,.156,.172,.004,s*.539),
@@ -246,12 +301,12 @@ def peter_limb(s,key):
     group('Rig_peter_leg'+key)
     shape('Trousers',[(.098,.181,.206,.001,s*.207),(.116,.196,.218,.003,s*.207),
        (.209,.193,.216,.002,s*.205),(.379,.183,.195,.007,s*.197),
-       (.485,.202,.219,.01,s*.2),(.576,.194,.219,.014,s*.192)],green,22,2,
+       (.485,.202,.219,.01,s*.2),(.576,.194,.219,.014,s*.192)],green,36,3,
        lambda x,y,z,a:(x,y,z+.044*max(0,cos(a))*max(0,(.24-z)/.142)))
     shape('Brown shoe',[(.002,.192,.245,-.056,s*.204),(.017,.201,.254,-.057,s*.204),
         (.066,.195,.248,-.059,s*.204),(.123,.181,.217,-.082,s*.203),
         (.171,.15,.176,-.101,s*.201),(.194,.083,.114,-.117,s*.201),
-        (.205,.016,.032,-.116,s*.201)],'#523533',22)
+        (.205,.016,.032,-.116,s*.201)],'#523533',40)
     orbit('Sole',lambda a:(s*.204+.197*sin(a),-.056-.253*cos(a),.025),'#2e2423',.0064,24)
 
 
@@ -262,48 +317,52 @@ for s, key in ((1,'L'),(-1,'R')): peter_limb(s,key)
 
 def lois_head():
     group('Rig_lois_head')
-    copper, copper_shadow = '#ef7431', '#a73d1d'
-    face='#ffddb6'
-    shape('Bob',[(1.253,.082,.069,.072),(1.271,.171,.148,.072),
-           (1.314,.229,.191,.068),(1.376,.256,.207,.063),
-           (1.478,.239,.204,.058),(1.59,.196,.187,.052),
-           (1.681,.146,.147,.046),(1.734,.087,.086,.038),
-           (1.754,.016,.021,.037)],copper,32)
-    shape('Lois',[(1.233,.026,.061,-.056),(1.262,.093,.119,-.046),
-           (1.301,.148,.175,-.036),(1.363,.182,.192,-.026),
-           (1.428,.186,.196,-.015),(1.528,.165,.174,-.009),
-           (1.603,.141,.161,-.014),(1.658,.123,.136,-.021),
-           (1.696,.078,.092,-.032),(1.721,.021,.03,-.031)],face,32)
+    copper = '#f77932'
+    face=porcelain
+    shape('Lois',[(1.241,.021,.043,-.048),(1.262,.085,.113,-.047),
+           (1.301,.148,.172,-.038),(1.361,.187,.196,-.023),
+           (1.412,.193,.199,-.011),(1.493,.179,.184,-.007),
+           (1.54,.162,.173,-.01),(1.59,.143,.162,-.013),
+           (1.652,.125,.145,-.021),(1.696,.078,.091,-.032),
+           (1.721,.021,.03,-.031)],face,56)
+    # A single bell-shaped bob with two swept banks meeting at a central
+    # part. Shape the temples and nape independently of the face.
+    guide=sections([(1.248,.049,.068,.064),(1.268,.127,.133,.062),
+         (1.307,.217,.191,.05),(1.366,.253,.208,.048),
+         (1.422,.251,.216,.047),(1.533,.22,.208,.042),
+         (1.623,.18,.209,.034),(1.675,.148,.19,.03),
+         (1.721,.108,.145,.034),(1.754,.061,.087,.031),
+         (1.76,.012,.022,.031)],6)
+    def bob(x,y,z,a):
+        # Only the front-facing bangs project beyond the forehead.
+        f=max(0,cos(a))
+        line=1.621+.066*exp(-(x/.06)**2)
+        fringe=.5+.5*(z-line)/sqrt(.00008+(z-line)**2)
+        inner=.103*(1-fringe)*exp(-(x/.148)**4)
+        y+=f*(inner-fringe*.036)
+        return x,y,z-.009*f**2*exp(-(x/.026)**2)*fringe
+    shape('Copper bob',guide,copper,112,1,bob)
     for s in (-1,1):
-        shape('Side sweep',[(1.292,.011,.026,.016,s*.152),
-               (1.318,.049,.093,.031,s*.179),(1.362,.066,.133,.018,s*.19),
-               (1.435,.062,.154,.008,s*.181),(1.533,.052,.149,-.006,s*.162),
-               (1.617,.048,.132,-.002,s*.136),(1.674,.047,.099,.002,s*.112),
-               (1.717,.033,.072,.002,s*.081),(1.737,.011,.025,.007,s*.059)],copper,22)
-        shape('Parted fringe',[(1.606,.012,.019,-.128,s*.137),
-               (1.623,.047,.051,-.114,s*.119),(1.651,.072,.075,-.098,s*.094),
-               (1.681,.082,.094,-.087,s*.075),(1.721,.066,.083,-.052,s*.058),
-               (1.751,.042,.046,-.031,s*.044),(1.76,.012,.026,-.019,s*.033)],copper,24)
-        pen('Hair part',[(s*.005,-.143,1.703),(s*.026,-.156,1.66),
-              (s*.067,-.165,1.636),(s*.117,-.164,1.623),(s*.135,-.157,1.616)],.0038,copper_shadow)
-        pen('Face framing strand',[(s*.134,-.155,1.628),(s*.144,-.155,1.58),
-               (s*.161,-.154,1.525),(s*.18,-.145,1.445),
-               (s*.189,-.113,1.36),(s*.171,-.065,1.321)],.0039,copper_shadow)
-        ball('Ear',(s*.181,-.093,1.386),(.028,.025,.035),face)
-        ball('Earring setting',(s*.192,-.123,1.368),(.024,.02,.024),black)
-        ball('Stud',(s*.192,-.131,1.369),(.02,.017,.02),'#147f87')
-        ball('Glint',(s*.186,-.145,1.376),(.005,.004,.005),'#b3f2f1')
-        eye(s,.072,-.173,1.568,.046,False)
-        pen('Brow',[(s*.026,-.169,1.621),(s*.061,-.161,1.628),
-                     (s*.095,-.152,1.622)],.0034,'#823e2a')
-    shape('Nose',[(1.389,.012,.016,-.216),
-           (1.411,.024,.041,-.238),(1.441,.036,.055,-.25),
-           (1.46,.034,.055,-.248),(1.495,.03,.05,-.226),
-           (1.538,.029,.041,-.194),(1.579,.027,.027,-.168),
-           (1.601,.015,.015,-.156)],face,24)
-    pen('Nose profile',[(.012,-.187,1.576),(.019,-.22,1.54),
-        (.019,-.273,1.49),(.012,-.302,1.456),(.005,-.304,1.44),
-        (-.005,-.28,1.413),(-.011,-.239,1.393)],.0031,'#a46040')
+        ball('Ear',(s*.184,-.098,1.38),(.025,.028,.032),face)
+        ball('Earring setting',(s*.189,-.128,1.367),(.023,.021,.023),black)
+        ball('Stud',(s*.189,-.135,1.367),(.019,.018,.019),'#147f87')
+        ball('Glint',(s*.183,-.15,1.374),(.004,.003,.004),'#b3f2f1')
+        eye(s,.074,-.17,1.571,.047,False)
+        pen('Brow',[(s*.034,-.172,1.631),(s*.066,-.166,1.636),
+                     (s*.094,-.156,1.629)],.0033,'#783221')
+    # Follow the model sheet's angled bridge and hooked tip in both
+    # elevations rather than projecting a line down the centre.
+    nose=[(1.375,.007,.01,-.216,.001),(1.389,.019,.027,-.222,.004),
+          (1.418,.026,.051,-.232,.016),(1.45,.032,.065,-.242,.024),
+          (1.47,.034,.064,-.239,.024),(1.495,.03,.055,-.228,.018),
+          (1.538,.028,.043,-.197,.007),(1.569,.024,.027,-.167),
+          (1.591,.013,.011,-.156)]
+    shape('Nose',nose,face,40)
+    profile=surface(nose)
+    pen('Nose profile',[profile(x,z) for x,z in spline([
+        (.003,1.571),(.011,1.545),(.034,1.501),(.044,1.474),(.046,1.457),
+        (.031,1.425),(.004,1.394),(-.003,1.383),(-.002,1.378)],5)],
+        .0036,'#803f2f',1)
     pen('Lower lip',[(-.048,-.211,1.33),(-.035,-.222,1.321),(0,-.226,1.311),
                      (.035,-.222,1.321),(.048,-.211,1.33)],.011,'#ce3c42',4,10)
     pen('Upper lip',[(-.057,-.208,1.341),(-.04,-.215,1.339),(-.024,-.222,1.342),
@@ -357,7 +416,7 @@ def lois_limb(s,key):
     shape('Forearm',[(.635,.024,.029,-.044,s*.228),(.68,.034,.037,-.034,s*.228),
           (.777,.043,.044,-.017,s*.222),(.874,.049,.053,-.005,s*.213),
           (.918,.043,.044,0,s*.206)],'#ffddb6',18)
-    hand(s,.228,-.048,.653,.049)
+    hand(s,.228,-.048,.653,.049,porcelain)
     group('Rig_lois_leg'+key)
     def bootcut(x,y,z,a): return x,y,z+.021*max(0,cos(a))*max(0,(.155-z)/.088)
     shape('Slacks',[(.046,.088,.113,-.003,s*.096),(.077,.091,.121,.003,s*.096),

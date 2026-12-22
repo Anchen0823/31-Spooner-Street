@@ -1,18 +1,19 @@
-import {camera,resize,daylight,loadWorld,draw,vec,animate} from './world.js';
+import {bindLook} from './look.js';
+import {camera,resize,daylight,loadWorld,draw,vec,animate,orbitCenter} from './world.js';
 import {move} from './walk.js';
 import {$,icon,toast,modal,tone,sound} from './ui.js';
 import {createFamily,showRoster,actorTarget,talk,tickFamily,changePerspective,spawnAt,chase,resetCast} from './family.js';
 
 const rooms=[
  ['门前小路',0,-5.9,-.19,0,0,1.5],['车库',-8.48,4.78,0,-9.04,8.86,.74],['纱窗廊',7.6,1.8,0,7.7,6.38,1],
- ['客厅',5.22,1.23,0,2.29,2.94,1.2],['厨房',-3.37,4.95,0,-3.37,1.2,1.14],['餐厅',-1.43,6.09,0,-4.16,7.4,1],
+ ['客厅',5.51,1.02,0,2.38,3.14,1.3],['厨房',-3.37,4.95,0,-3.37,1.2,1.14],['餐厅',-1.43,6.09,0,-4.16,7.4,1],
  ['钢琴房',1.47,5.98,0,4.71,7.17,1.07],['电视前',3.63,2.74,0,5.32,2.72,1.15],['楼梯',0,1.27,0,0,5,2.68],
- ['婴儿房',-4.42,3.71,3.35,-2.84,2.54,4.25],['主卧',2.65,4.2,3.35,4.89,3.13,4.17],['浴室',-1.45,2.74,3.35,.83,1.87,4.33],
+ ['婴儿房',-4.47,3.80,3.35,-2.84,2.54,4.32],['主卧',2.65,4.2,3.35,4.89,3.13,4.17],['浴室',-1.45,2.74,3.35,.83,1.87,4.33],
  ['克里斯的房间',-2.6,5.97,3.35,-4.87,6.6,4.39],['梅格的房间',2.51,5.61,3.35,4.9,7,4.3],['二楼走廊',0,7.56,3.35,0,4.1,3.92]
 ];
 const keys=new Set(), opened=new Set(), motion={}, p={x:0,y:0,z:0};
 const clamp=(x,a,b)=>Math.min(b,Math.max(a,x));
-let pitch=0,yaw=0,walk=false,angle=.449,elevation=.129,zoom=1,night=false,ready=false;
+let pitch=0,yaw=0,walk=false,angle=.601,elevation=.113,zoom=1,night=false,ready=false;
 let actions=[],blocks=[],dirty=true,target,phase=0,eye=0;
 function location(){
  const {x,y,z}=p;
@@ -33,13 +34,14 @@ function navigate(room){
  if($('panel').open)$('panel').close();
  keys.clear();walk=!!room;
  document.body.classList.toggle('walk',walk);
+ look.navigate(walk);
  if(walk){
    const [,x,y,z,u,v,h]=room;
    Object.assign(p,{x,y,z});eye=z;
    yaw=Math.atan2(u-x,v-y);
    pitch=Math.atan2(h-z-1.53,Math.hypot(u-x,v-y));
    spawnAt(p,yaw);
- }else {angle=.449;elevation=.129;zoom=1;resetCast()}
+ }else {angle=.601;elevation=.113;zoom=1;resetCast()}
  dirty=true;
 }
 $('enter').onclick=()=>{navigate(rooms[0]);tone(523,.22);tone(784,.3,.08)};
@@ -73,7 +75,7 @@ function interaction(){
    if(d>a.radius||Math.abs(dz)>1.7)continue;
    const dot=(dx*Math.sin(yaw)+dy*Math.cos(yaw))/(Math.hypot(dx,dy)||1);
    if(dot<.49&&d>.78)continue;
-   const cost=d*.49+(1-dot)*1.15+(a.id==='bell'?.2:0);
+   const cost=d*.49+(1-dot)*1.78+(a.id==='bell'?.2:0);
    if(cost<best){target=a;best=cost}
  }
  const person=actorTarget(p,yaw);
@@ -101,33 +103,24 @@ function use(){
 }
 $('use').onclick=use;
 const stick={x:0,y:0};
-const pointers=new Map();
 const canvas=$('view');
-function gap(){
- const [a,b]=pointers.values();return Math.hypot(a.x-b.x,a.y-b.y);
-}
 function magnify(k){zoom=clamp(zoom*k,.53,1.93);dirty=true}
-canvas.onpointerdown=e=>{
- canvas.setPointerCapture(e.pointerId);
- pointers.set(e.pointerId,{x:e.clientX,y:e.clientY});
-};
-canvas.onpointermove=e=>{
- const old=pointers.get(e.pointerId);
- if(!old)return;
- const dx=e.clientX-old.x,dy=e.clientY-old.y;
- const prev=pointers.size===2?gap():0;
- pointers.set(e.pointerId,{x:e.clientX,y:e.clientY});
- if(prev&&!walk){magnify(prev/Math.max(1,gap()));return}
+function rotate(dx,dy,touch){
+ if(!ready||!(dx||dy))return;
  if(walk){
-   yaw+=dx*.0055;
-   pitch=clamp(pitch+dy*.0055,-1.31,1.31);
+   const scale=touch?.0055:.00265;
+   yaw+=dx*scale;
+   pitch=clamp(pitch-dy*scale,-1.31,1.31);
  }else{
-   angle+=dx*.0054;
-   elevation=clamp(elevation+dy*.004,.025,1.42);
+   angle+=dx*(touch?.0054:.0024);
+   elevation=clamp(elevation-dy*(touch?.004:.0018),.025,1.42);
  }
  dirty=true;
-};
-canvas.onlostpointercapture=e=>pointers.delete(e.pointerId);
+}
+const look=bindLook(canvas,$('panel'),rotate,magnify,(locked,active,touch)=>{
+ $('lookHint').textContent=active?'鼠标环视 · Esc 释放':'点击画面继续环视';
+ $('hint').textContent=touch?'单指旋转视角　·　双指缩放':locked?'移动鼠标环绕　·　Esc 释放鼠标':'移动鼠标环绕　·　滚轮缩放';
+});
 canvas.onwheel=e=>{if(!walk)magnify(Math.exp(e.deltaY*.00083))};
 canvas.oncontextmenu=e=>e.preventDefault();
 const joy=$('joystick');
@@ -149,7 +142,7 @@ window.addEventListener('keydown',e=>{
  if(e.code==='KeyM')showMap();
  if(e.code==='KeyC')showRoster();
  if(e.code==='KeyV'&&walk)changePerspective();
- if(e.code==='Escape')navigate(null);
+ if(e.code==='Escape'&&!look.escape())navigate(null);
 });
 window.addEventListener('keyup',e=>keys.delete(e.code));
 window.addEventListener('blur',()=>{keys.clear();stick.x=stick.y=0});
@@ -178,14 +171,14 @@ function render(){
    interaction();
  }else{
    camera.fov=Math.max(32,2*Math.atan(.406/camera.aspect)*180/Math.PI);
-   const dist=34*zoom;
-   const focus=vec(-.74,2.47,3.16);
+   const dist=38*zoom;
+   const focus=orbitCenter;
    const r=dist*Math.cos(elevation);
    camera.position.copy(focus).add(vec(r*Math.sin(angle),-r*Math.cos(angle),dist*Math.sin(elevation)));
    camera.lookAt(focus);
  }
  camera.updateProjectionMatrix();
- draw();
+ draw(walk);
 }
 let last=performance.now(),actorsAt=0;
 function frame(now){
@@ -209,7 +202,7 @@ function frame(now){
 window.addEventListener('resize',()=>{resize();dirty=true});
 async function init(){
  resize();
- const [,info]=await Promise.all([loadWorld(),fetch('./web/tour.json?v=3').then(r=>r.json())]);
+ const [,info]=await Promise.all([loadWorld(),fetch('./web/tour.json?v=4').then(r=>r.json())]);
  ({blocks,actions}=info);
  createFamily(info.cast,blocks,opened,()=>{dirty=true});
  ready=true;

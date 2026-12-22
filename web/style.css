@@ -2,8 +2,8 @@
 :root{--ink:#152e47;--gold:#ffd04b;--paper:#fffcf0;--gap:clamp(18px,3vw,48px)}
 body{margin:0;overflow:hidden;background:#7bcff3;color:var(--ink);font:600 16px/1.5 "PingFang SC","Microsoft YaHei",sans-serif;touch-action:none}
 #view,#shade{display:block;position:fixed;inset:0;width:100%;height:100%}
-#view{cursor:grab;outline:none}
-#view:active{cursor:grabbing}
+#view{outline:none;touch-action:none}
+.walk #view{cursor:crosshair}
 #shade{pointer-events:none;background:linear-gradient(transparent 72%,rgba(16,37,61,.31))}
 .walk #shade{opacity:0}
 button{font:inherit;color:inherit;border:none;cursor:pointer;background:none;padding:0}

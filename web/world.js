@@ -85,6 +85,7 @@ export function daylight(night){
  sun.intensity=night?.86:1.68;
  sky.material.uniforms.night.value=+night;
  nightGlow.value=+night;
+ if(parts.Reflections)parts.Reflections.visible=!night;
  cloudMat.color.set(night?0x555a83:0xfffef3);
  shadowMat.color.set(night?0x343b6b:0xc1ebfa);
  scene.fog.color.set(night?0x333b62:0xb4e6fc);
@@ -93,17 +94,66 @@ export const parts={};
 const ink=new T.LineBasicMaterial({color:0x14213a,transparent:true,opacity:.57,depthWrite:false});
 const paint=new T.MeshLambertMaterial({vertexColors:true,side:T.DoubleSide,polygonOffset:true,polygonOffsetFactor:1,polygonOffsetUnits:1});
 const nightGlow={value:0};
+// Soft, camera-facing fill brings out rounded forms in rooms shaded by the roof.
+function softFill(shader){
+ shader.fragmentShader=shader.fragmentShader.replace('#include <opaque_fragment>',`
+   float key=dot(normal,vec3(-.38,.66,.65));
+   float light=smoothstep(-.26,.84,key);
+   float contour=1.-smoothstep(.04,.50,abs(dot(normal,normalize(vViewPosition))));
+   outgoingLight*=.807+.334*light-.132*contour;
+   #include <opaque_fragment>
+ `);
+}
+paint.onBeforeCompile=softFill;
 const windows=paint.clone();
 windows.onBeforeCompile=s=>{
  s.uniforms.nightGlow=nightGlow;
  s.fragmentShader='uniform float nightGlow;\n'+s.fragmentShader.replace('#include <emissivemap_fragment>',`
    #include <emissivemap_fragment>
-   float pane=min(distance(diffuseColor.rgb,vec3(.47932,.76052,.87962)),distance(diffuseColor.rgb,vec3(.28315,.60383,.80695)));
-   if (pane<.009) totalEmissiveRadiance+=nightGlow*vec3(1.,.496,.049);
+   float pane=distance(diffuseColor.rgb,vec3(.47932,.76052,.87962));
+   if (pane<.009) totalEmissiveRadiance+=nightGlow*vec3(.68,.316,.041);
  `);
 };
+// One outward-facing pane per opening. Reflections are opaque from the
+// street, while the room-facing side keeps its view of the neighbourhood.
+function makePane(screen){
+ return new T.ShaderMaterial({
+  side:T.DoubleSide,transparent:true,depthWrite:true,
+  uniforms:{night:nightGlow},
+  defines:screen?{WIRE:1}:{},
+  vertexShader:`
+    varying vec2 uvWall;
+    void main(){
+      uvWall=vec2(position.x+position.z,position.y);
+      gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);
+    }`,
+  fragmentShader:`
+    varying vec2 uvWall;
+    uniform float night;
+    void main(){
+      #ifdef WIRE
+        // Diamond pattern with a finer weave that fades at street distance.
+        vec2 d=vec2(uvWall.x+uvWall.y,uvWall.x-uvWall.y)*14.;
+        vec2 px=max(fwidth(d),vec2(.001));
+        vec2 wire=1.-smoothstep(vec2(.019),vec2(.019)+.68*px,abs(fract(d)-.5));
+        wire*=1.-smoothstep(vec2(.22),vec2(.88),px);
+        float k=max(wire.x,wire.y);
+        float fleck=.5+.5*sin(uvWall.x*11.3)*sin(uvWall.y*8.6);
+        vec3 tint=mix(vec3(.39,.45,.41),vec3(.065,.096,.123),night);
+        gl_FragColor=vec4(mix(tint,tint*.42,k), (gl_FrontFacing?.66:.19)+k*(.15+.163*fleck));
+      #else
+        float up=smoothstep(.8,2.68,mod(uvWall.y,3.35));
+        vec3 sky=mix(vec3(.71,.894,.956),vec3(.38,.68,.84),up);
+        vec3 glow=mix(vec3(1.,.61,.21),vec3(1.,.88,.46),up);
+        gl_FragColor=gl_FrontFacing?vec4(mix(sky,glow,night),.95):vec4(mix(sky,vec3(.043,.085,.17),night),.13);
+      #endif
+      #include <colorspace_fragment>
+    }`
+ });
+}
+const panes=makePane(false),screenMesh=makePane(true),lots=[];
 export async function loadWorld(){
- const response=await fetch('./web/house.glb.gz?v=3');
+ const response=await fetch('./web/house.glb.gz?v=4');
  if(!response.ok)throw Error('Model '+response.status);
  let data=await response.arrayBuffer();
  if(new Uint8Array(data)[0]===31)
@@ -112,22 +162,43 @@ export async function loadWorld(){
  for(const obj of model.children) {
    const name=obj.name;
    parts[name]=obj;
+   if(name.startsWith('Y_Lot_')||name==='Y_Backyard_oak'){
+     const bounds=new T.Box3().setFromObject(obj);
+     lots.push({obj,center:bounds.getCenter(new T.Vector3()),radius:bounds.getSize(new T.Vector3()).length()*.41});
+   }
    obj.traverse(m=>{
      if(m.isLine) m.material=ink;
      if(!m.isMesh)return;
-     m.material=/^House_|^Roof$|^Sunroom$/.test(name)?windows:paint;
+     m.material=name.startsWith('Y_Lot_')?windows:paint;
      m.castShadow=!name.startsWith('Rig_')&&(!name.startsWith('Y_')||/oak|Cedar|Border/.test(name));
      m.receiveShadow=true;
      if(name.startsWith('Rig_'))m.material=costume;
+     if(name==='Reflections')m.castShadow=false;
+     if(name==='Glazing'||name.startsWith('Screen_')){
+       m.material=name==='Glazing'?panes:screenMesh;
+       m.castShadow=m.receiveShadow=false;
+       m.renderOrder=name==='Glazing'?1:2;
+     }
      if(name==='Act_bedlamp'||name==='Act_tv')m.material=paint.clone();
    });
  }
+ // The mesh and wooden frame share the interactive door pivot.
+ parts.Act_screen.add(parts.Screen_door);
  scene.add(model);
  if(parts.Act_tv)parts.Act_tv.visible=false;
  renderer.shadowMap.needsUpdate=true;
 }
 const costume=paint.clone();
 costume.emissive.setRGB(.003,.002,.003);
+costume.onBeforeCompile=shader=>{
+ softFill(shader);
+ shader.fragmentShader=shader.fragmentShader.replace('#include <opaque_fragment>',`
+   // A narrow rim in the local ink colour preserves noses and cheek profiles.
+   float rim=1.-smoothstep(.0,.22,abs(dot(normal,normalize(vViewPosition))));
+   outgoingLight=mix(outgoingLight,vec3(.021,.012,.028),.54*rim);
+   #include <opaque_fragment>
+ `);
+};
 
 // Render selector portraits from the actual 3D heads at startup.
 export function headshots(actors){
@@ -179,7 +250,18 @@ export function animate(id,t) {
  }
  if(id!=='mobile')renderer.shadowMap.needsUpdate=true;
 }
-export function draw(){
+const lotOffset=new T.Vector3();
+export const orbitCenter=vec(-.56,2.24,3.28);
+export function draw(walk){
+ // Hide foreground lots only when the orbit camera would see through them.
+ const orbit=lotOffset.subVectors(camera.position,orbitCenter);
+ const length=orbit.length();
+ orbit.normalize();
+ for(const {obj,center,radius} of lots){
+   const along=center.dot(orbit)-orbitCenter.dot(orbit);
+   const side=Math.sqrt(Math.max(0,center.distanceToSquared(orbitCenter)-along*along));
+   obj.visible=walk||along<0||along>length+radius||side>radius+Math.max(2,11*(1-along/length));
+ }
  sky.position.copy(camera.position);
  clouds.position.copy(camera.position);
  composite(scene);

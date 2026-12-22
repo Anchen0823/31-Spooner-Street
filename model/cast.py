@@ -32,6 +32,7 @@ def assemble(preview=False):
             rigs=group('Cast')
             root=empty('Actor_'+actor,rigs,(x,y,z))
             root.rotation_euler.z=angle
+            root['中文名']={'peter':'皮特','lois':'露易丝','meg':'梅格','chris':'克里斯','brian':'布莱恩','stewie':'斯图伊'}[actor]
             axes['body']=[0,0,0]
             cast[actor]=dict(joints=axes,mark=[x,y,z,angle])
             for joint,axis in axes.items():

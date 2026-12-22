@@ -19,14 +19,23 @@ export function inkPass(renderer,camera) {
     }
     float line(vec2 dir,float z){
       float a=dist(dir)/z-1., b=dist(-dir)/z-1.;
-      return smoothstep(.012,.075,max(a,b)-min(abs(a),abs(b)));
+      return smoothstep(.005,.046,max(a,b)-min(abs(a),abs(b)));
+    }
+    // Opposite depth samples cancel on flat slopes and emphasise concave seams.
+    float contact(vec2 dir,float z){
+      vec2 delta=1.-vec2(dist(dir),dist(-dir))/z;
+      float change=max(abs(delta.x),abs(delta.y));
+      return smoothstep(.002,.035,delta.x+delta.y)*(1.-smoothstep(.05,.28,change));
     }
     void main(){
       vec3 c=texture2D(albedo,st).rgb;
       float z=dist(vec2(0.));
       float k=max(line(vec2(1.,0.),z),line(vec2(0.,1.),z));
       k*=1.-smoothstep(44.,80.,z);
-      c=mix(c,vec3(.009,.015,.025),k*.56);
+      float ao=contact(vec2(4.,0.),z)+contact(vec2(0.,4.),z);
+      ao+=contact(vec2(6.,6.),z)+contact(vec2(6.,-6.),z);
+      c*=1.-vec3(.115,.125,.098)*ao*(1.-smoothstep(8.,26.,z));
+      c=mix(c,vec3(.009,.015,.025),k*.77);
       gl_FragColor=vec4(c,1.);
       #include <colorspace_fragment>
     }`

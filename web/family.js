@@ -8,7 +8,7 @@ const roster=[
   ['布莱恩，你见过我的时间机器吗？我想回到午睡之前，重新谈谈条件。','我在测试吊铃的旋转速度。请别在记录上写“玩得很开心”。','走吧。今天的任务是从楼上到楼下，避开所有想捏我脸的人。']],
  ['brian','布莱恩',1.1,.76,'#f5bd80','前院',[-1.29,-4.37,-.28],[-1.68,-2.76,-.28],
   ['我在写一部关于拖延的小说。明天就开始。','你要去纱窗廊？那台打字机是我的。写完第一句，记得叫我。','我本来打算散步时想一个结尾。现在连开头都想不起来了。']],
- ['peter','彼得',1.91,1.25,'#a5dca8','客厅',[3.97,3.05,0],[4.01,3.92,0],
+ ['peter','皮特',1.91,1.25,'#a5dca8','客厅',[3.97,3.05,0],[4.01,3.92,0],
   ['遥控器就在沙发上，可电视离我更近。你说我该怎么办？','如果你看到冰箱里的最后一块蛋糕，那说明你找到了我的第二个藏身处。','我试过在车库排练。结果卷门比我先得到了掌声。']],
  ['lois','露易丝',1.76,1,'#ffcf8d','厨房',[-4.81,1.51,0],[-4.83,3.99,0],
   ['早餐已经摆好了。吃之前先告诉我，谁把打字机搬到廊上去了？','钢琴房在客厅后面。你可以弹几下，别又把门铃当伴奏。','你能帮我看看二楼吗？吊铃转得比洗衣机还快。']],
@@ -94,8 +94,8 @@ export function changePerspective(){
  toast(firstPerson?'第一人称视角':'第三人称视角');refresh();
 }
 
-function occluded(x,y,z){
- if(worldBlocks.some(b=>x>b[0]-.065&&x<b[2]+.065&&y>b[1]-.065&&y<b[3]+.065&&z>b[4]-.05&&z<b[5]+.05))return true;
+function occluded(x,y,z,margin=.065){
+ if(worldBlocks.some(b=>x>b[0]-margin&&x<b[2]+margin&&y>b[1]-margin&&y<b[3]+margin&&z>b[4]-margin&&z<b[5]+margin))return true;
  if(z>3.15&&z<3.41&&Math.abs(x)<6&&y>0&&y<9&&!(Math.abs(x)<.73&&y>3.13&&y<6.83))return true;
  if(z>5.87&&Math.abs(x)<6&&y>0&&y<9)return true;
  if(z>3.84+y&&y>=0&&Math.abs(x)<6)return true;
@@ -199,7 +199,7 @@ export function tickFamily(dt,p,walk,yaw,dx,dy){
          if(!following&&d<.09){a.walkTo=1-a.walkTo;a.pause=2.6}
          if(following&&history.length>64){a.p={...history[history.length-12]};history=history.slice(-11)}
        }
-       const turn=paused&&distance<3?armAngle(a.p,p):armAngle(a.p,goal);
+       const turn=paused&&distance<3.5?armAngle(a.p,p):armAngle(a.p,goal);
        a.turn+=wrap(turn-a.turn)*Math.min(1,dt*6);
      }
      a.step+=speed*(6.65/Math.max(.94,a.height));
@@ -224,11 +224,14 @@ export function chase(p,yaw,pitch,eye){
  const max=1.54+1.05*h;
  if(!firstPerson){
    for(let t=.08;t<=max;t+=.08){
-     if(occluded(p.x-sx*t,p.y-sy*t,pivotZ-Math.tan(angle)*t))break;
+     const x=p.x-sx*t,y=p.y-sy*t;
+     // Keep the boom on the bedroom side of an open door.
+     if(p.z>3.3&&Math.abs(p.x)>2.07&&Math.abs(x)<2.07)break;
+     if(occluded(x,y,pivotZ-Math.tan(angle)*t,.18))break;
      length=t;
    }
  }
- if(length<h*.86+.28){
+ if(length<h*.86+.59){
    // Keep the automatic close-up high enough to see over tables and chairs.
    camera.position.copy(vec(p.x,p.y,eye+(firstPerson?Math.max(.89,h*.86):Math.max(1.46,h*.86))));
    camera.rotation.set(pitch,-yaw,0,'YXZ');

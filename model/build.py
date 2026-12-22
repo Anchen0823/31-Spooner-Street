@@ -6,7 +6,7 @@ sys.path.insert(0,str(root/'model'))
 from kit import *
 bpy.ops.wm.read_factory_settings(use_empty=True)
 scene=bpy.context.scene
-for module in ('house','yard','down','upper','detail'):
+for module in ('house','yard','down','upper','detail','portraits','neighbours'):
     if (root/'model'/f'{module}.py').exists(): importlib.import_module(module)
     elif '--preview' not in sys.argv: raise FileNotFoundError(module)
     print('Done',module,flush=True)
@@ -44,13 +44,13 @@ def rig(name,typ,loc,aim):
     obj.location=loc
     obj.rotation_euler=(Vector(aim)-Vector(loc)).to_track_quat('-Z','Y').to_euler()
     return obj
-cam=rig('31 Spooner St','CAMERA',(17,-32,8.6),(-.7,2,3.05))
-cam.data.lens=50
+cam=rig('31 Spooner St','CAMERA',(20.9,-29.1,7.57),(-.56,2.24,3.28))
+cam.data.lens=38
 scene.camera=cam
 scene.frame_end=8
 scene.timeline_markers.new("Exterior",frame=1).camera=cam
 for frame,(label,eye,look) in enumerate([
-        ('Living room',(5.22,1.23,1.53),(2.29,2.94,1.2)),
+        ('Living room',(5.51,1.02,1.40),(2.38,3.14,1.17)),
         ('Kitchen',(-3.37,4.95,1.53),(-3.37,1.2,1.14)),
         ('Piano',(1.47,5.98,1.53),(4.71,7.17,1.07)),
         ('Nursery',(-4.75,3.95,4.88),(-2.84,2.54,4.25)),

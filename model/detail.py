@@ -44,9 +44,11 @@ for s in (-1,1):
         for z in (1.2,2.34):
             strip('Hinge',(x+u*1.12,-.21,z),(.309,.024,.044),'#815129')
             cyl('Hinge button',(x+u*1.24,-.226,z),.023,.018,'#ffce5b',12,(pi/2,0,0))
+        group('Reflections')
         for z in (1.38,2.158):
             for m in range(2):
-                strip('Cloud glint',(x+u*.39+(m-.5)*.117,-.048,z),(.05+m*.05,.009,.635),'#e0f4f9',(0,.51,0))
+                strip('Cloud glint',(x+u*.39+(m-.5)*.117,-.048,z),(.022+m*.031,.009,.494),'#e0f4f9',(0,.51,0))
+        group('Facade_finish')
     for z in (.851,2.645):
         box('Drip cap',(x,-.161,z),(2.01,.268,.077),trim,.018)
     for y in (-.22,9.22):
@@ -83,14 +85,14 @@ def shingles(x,w,y,z,slope,rows,skip=False):
         dy=.17+j*.365
         for k in range(int(w/.72)+1):
             a=x-w/2+.22+k*.72+(j%2)*.36
-            if a>x+w/2-.35 or (skip and abs(abs(a)-3.1)<1.36 and dy<2.19):continue
-            clr=rng.choice(['#294e5b','#244754','#2a505f','#204351'])
+            if a<x-w/2+.35 or a>x+w/2-.35 or (skip and abs(abs(a)-3.1)<1.36 and dy<2.19):continue
+            clr=rng.choice(['#335960','#123337','#21444d','#163941'])
             strip('Slate edge',(a,y+dy,z+dy*slope),(.701,.016,.014),clr,(atan2(slope,1),0,0))
-            if rng.random()<.52:
+            if rng.random()<.52 and j+1<rows:
                 strip('Slate joint',(a-.35,y+dy+.135,z+(dy+.135)*slope),(.014,.271*sqrt(1+slope*slope),.012),clr,(atan2(slope,1),0,0))
 shingles(0,12.59,-.26,3.86,1,13,True)
 shingles(-8.575,5.15,3.42,3.112,.48,9)
-shingles(7.865,3.73,.92,3.062,.48,9)
+shingles(7.865,3.73,.92,2.962,.405,9)
 for sign in [-1,1]:
     for i in range(4):
         strip('Masonry joint',(2.57+sign*.508,5.12,8.48+.195*i),(.015,.88,.019),'#763d3a')
