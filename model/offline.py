@@ -6,12 +6,12 @@ base=Path(__file__).resolve().parent.parent
 def read(path):return (base/path).read_text(encoding='utf8')
 def b64(path):return b64encode((base/path).read_bytes()).decode('ascii')
 html=read('index.html')
-html=html.replace('<link rel="stylesheet" href="./web/style.css">','<style>'+read('web/style.css')+'</style>')
+html=re.sub(r'<link rel="stylesheet" href="\./web/style\.css(?:\?[^"]*)?">',lambda _: '<style>'+read('web/style.css')+'</style>',html)
 html=html.replace('./web/sign.svg','data:image/svg+xml;base64,'+b64('web/sign.svg'))
 code=read('web/tour.js')
 for path,mime in [('web/tour.json','application/json'),('web/house.glb.gz','application/octet-stream')]:
     if './'+path not in code:raise RuntimeError('Rebuild the bundle before packing')
-    code=code.replace('./'+path,'data:'+mime+';base64,'+b64(path))
+    code=re.sub(re.escape('./'+path)+r'(?:\?v=\d+)?',lambda _: 'data:'+mime+';base64,'+b64(path),code)
 script=r'<script type="module" src="\./web/tour\.js(?:\?[^"]*)?"></script>'
 html,count=re.subn(script,lambda _: '<script type="module">'+code.replace('</script',r'<\/script')+'</script>',html)
 if count!=1:raise RuntimeError('Expected exactly one tour script')

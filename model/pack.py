@@ -28,6 +28,9 @@ def export(out):
             m=o.data
             m.calc_loop_triangles()
             matx=o.matrix_world
+            if name.startswith('Rig_'):
+                actor=name.split('_')[1]
+                matx=graph.objects['Actor_'+actor].matrix_world.inverted() @ matx
             mn=matx.inverted_safe().transposed().to_3x3()
             points=[axis(matx@v.co) for v in m.vertices]
             colors=[tuple(round(c*65535) for c in ma.diffuse_color[:3])+(65535,) for ma in m.materials]
@@ -63,5 +66,5 @@ def export(out):
     js+=b' '*(-len(js)%4)
     data=struct.pack('<4sIIII',b'glTF',2,28+len(js)+len(buf),len(js),0x4e4f534a)+js+struct.pack('<II',len(buf),0x004e4942)+buf
     (out/'house.glb.gz').write_bytes(gzip.compress(data,compresslevel=6,mtime=0))
-    (out/'tour.json').write_text(json.dumps(dict(blocks=blocks,actions=actions),ensure_ascii=False,indent=1),encoding='utf8')
+    (out/'tour.json').write_text(json.dumps(dict(blocks=blocks,actions=actions,cast=cast),ensure_ascii=False,indent=1),encoding='utf8')
     print('Exported',len(doc['nodes']),'groups',len(data),'bytes',len(blocks),'colliders',len(actions),'actions',flush=True)

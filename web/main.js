@@ -1,6 +1,7 @@
 import {camera,resize,daylight,loadWorld,draw,vec,animate} from './world.js';
 import {move} from './walk.js';
 import {$,icon,toast,modal,tone,sound} from './ui.js';
+import {createFamily,showRoster,actorTarget,talk,tickFamily,changePerspective,spawnAt,chase,resetCast} from './family.js';
 
 const rooms=[
  ['门前小路',0,-5.9,-.19,0,0,1.5],['车库',-8.48,4.78,0,-9.04,8.86,.74],['纱窗廊',7.6,1.8,0,7.7,6.38,1],
@@ -37,7 +38,8 @@ function navigate(room){
    Object.assign(p,{x,y,z});eye=z;
    yaw=Math.atan2(u-x,v-y);
    pitch=Math.atan2(h-z-1.53,Math.hypot(u-x,v-y));
- }else {angle=.449;elevation=.129;zoom=1}
+   spawnAt(p,yaw);
+ }else {angle=.449;elevation=.129;zoom=1;resetCast()}
  dirty=true;
 }
 $('enter').onclick=()=>{navigate(rooms[0]);tone(523,.22);tone(784,.3,.08)};
@@ -71,21 +73,26 @@ function interaction(){
    if(d>a.radius||Math.abs(dz)>1.7)continue;
    const dot=(dx*Math.sin(yaw)+dy*Math.cos(yaw))/(Math.hypot(dx,dy)||1);
    if(dot<.49&&d>.78)continue;
-   const cost=d*.49+(1-dot)*1.15;
+   const cost=d*.49+(1-dot)*1.15+(a.id==='bell'?.2:0);
    if(cost<best){target=a;best=cost}
  }
+ const person=actorTarget(p,yaw);
+ if(person.candidate&&person.best<best)target={person:person.candidate};
  $('use').hidden=!target;
  if(!target)return;
+ const key=matchMedia('(pointer:coarse)').matches?'':'E　';
+ if(target.person){$('use').textContent=key+'和'+target.person.name+'聊天';return}
  const {id,label}=target,on=opened.has(id);
  const verb=({piano:'弹奏',car:'按响',coffee:'冲一杯咖啡',mail:on?'竖起':'放下',mobile:on?'停止':'转动'})[id]||(on?'关闭':'打开');
- $('use').textContent=(matchMedia('(pointer:coarse)').matches?'':'E　')+verb+(id==='coffee'?'':label);
+ $('use').textContent=key+(({bell:'按门铃',typewriter:'敲打字机'})[id]||verb+(id==='coffee'?'':label));
 }
 function use(){
  if(!walk||!target)return;
+ if(target.person){talk(target.person,p);return}
  const {id}=target;
  const on=!opened.has(id);
- if(!doorIds.has(id)&&['coffee','piano','car'].includes(id)){
-   toast(({coffee:'咖啡煮好了！',piano:'♪　♬　♫　♪',car:'嘀嘀！'})[id]);
+ if(!doorIds.has(id)&&['coffee','piano','car','bell','typewriter'].includes(id)){
+   toast(({coffee:'咖啡煮好了！',piano:'♪　♬　♫　♪',car:'嘀嘀！',bell:'叮咚！',typewriter:'第一章　圆蛤镇的早晨'})[id]);
  }else{
    if(on)opened.add(id);else opened.delete(id);
    if(id!=='mobile')motion[id]={from:motion[id]?.value??(on?0:1),end:+on,value:+!on,time:0};
@@ -140,13 +147,16 @@ window.addEventListener('keydown',e=>{
  if(e.repeat)return;
  if(e.code==='KeyE')use();
  if(e.code==='KeyM')showMap();
+ if(e.code==='KeyC')showRoster();
+ if(e.code==='KeyV'&&walk)changePerspective();
  if(e.code==='Escape')navigate(null);
 });
 window.addEventListener('keyup',e=>keys.delete(e.code));
 window.addEventListener('blur',()=>{keys.clear();stick.x=stick.y=0});
-$('panel').addEventListener('close',()=>keys.clear());
+$('panel').addEventListener('beforetoggle',e=>{if(e.newState==='open')keys.clear()});
 function update(dt){
- if(!walk||$('panel').open)return;
+ if($('panel').open){keys.clear();return}
+ if(!walk)return;
  const k=(a,b)=>+(keys.has(a)||keys.has(b));
  const s=k('KeyD','ArrowRight')-k('KeyA','ArrowLeft')+stick.x;
  const f=k('KeyW','ArrowUp')-k('KeyS','ArrowDown')+stick.y;
@@ -162,9 +172,9 @@ function update(dt){
 function render(){
  if(walk){
    camera.fov=camera.aspect<.8?84:72;
-   camera.position.copy(vec(p.x,p.y,eye+1.53));
-   camera.rotation.set(pitch,-yaw,0,'YXZ');
-   $('place').textContent=location();
+   chase(p,yaw,pitch,eye);
+   const place=location();
+   if($('place').textContent!==place)$('place').textContent=place;
    interaction();
  }else{
    camera.fov=Math.max(32,2*Math.atan(.406/camera.aspect)*180/Math.PI);
@@ -177,9 +187,10 @@ function render(){
  camera.updateProjectionMatrix();
  draw();
 }
-let last=performance.now();
+let last=performance.now(),actorsAt=0;
 function frame(now){
  const dt=Math.min(.092,(now-last)*.001);last=now;
+ const before={...p};
  update(dt);
  for(const [id,m] of Object.entries(motion)){
    m.time=Math.min(1,m.time+dt*2.3);
@@ -188,14 +199,19 @@ function frame(now){
    if(m.time>=1)delete motion[id];
  }
  if(opened.has('mobile')&&walk&&p.z>2.8){phase+=dt*1.64;animate('mobile',phase);dirty=true}
- if(dirty){render();dirty=false}
+ if(dirty||(walk&&now-actorsAt>=41)){
+   tickFamily(Math.min(.12,(now-actorsAt)/1000),p,walk,yaw,p.x-before.x,p.y-before.y);
+   actorsAt=now;
+   render();dirty=false;
+ }
  requestAnimationFrame(frame);
 }
 window.addEventListener('resize',()=>{resize();dirty=true});
 async function init(){
  resize();
- const [,info]=await Promise.all([loadWorld(),fetch('./web/tour.json').then(r=>r.json())]);
+ const [,info]=await Promise.all([loadWorld(),fetch('./web/tour.json?v=3').then(r=>r.json())]);
  ({blocks,actions}=info);
+ createFamily(info.cast,blocks,opened,()=>{dirty=true});
  ready=true;
  frame(performance.now());
  document.body.classList.remove('loading');

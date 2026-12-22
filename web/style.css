@@ -69,3 +69,41 @@ nav{gap:7px}#full{display:none}.logo{font-size:30px}.addr{font-size:8px}.row{gap
 #toast{top:22%;font-size:13px}
 }
 @media(max-height:480px){.tip{display:none}#enter,.pill{height:43px}#start{bottom:5vh}.logo{font-size:26px}}
+
+.identity{padding:0 .92em 0 .4em;letter-spacing:0}
+.identity img{height:2.03em;width:2.03em;border-radius:50%;border:2px solid}
+.identity i{font:900 18px/1 Arial;margin-top:-5px}
+#actorControls{position:fixed;right:var(--gap);bottom:calc(var(--gap) + env(safe-area-inset-bottom));display:flex;gap:10px}
+#switcher{padding:0 .7em 0 .32em}
+.roster{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.roster button{display:flex;flex-direction:column;align-items:center;gap:1px;padding:6px 6px 9px;border:2px solid var(--ink);border-radius:16px;background:white;font-size:17px;box-shadow:0 2px var(--ink)}
+.roster img{display:block;width:100%;max-height:17vh;object-fit:cover;border-radius:10px;margin-bottom:4px}
+.roster small{font-size:12px;font-weight:600;opacity:.79}
+.roster .selected,.roster button:hover,.dialogue button:last-child{background:var(--gold)}
+.dialogue>div,.dialogue footer{display:flex;align-items:center;gap:16px}
+.dialogue img{width:28%;border-radius:50%;border:3px solid var(--ink)}
+#body .dialogue p{font-size:17px;font-weight:bold}
+.dialogue footer{margin-top:20px;gap:10px}
+.dialogue button{flex:1;font-size:16px;border:2px solid var(--ink);background:#dbf2ff;border-radius:20px;box-shadow:0 2px var(--ink);height:44px}
+@media(max-width:1010px){.guide{display:none}}
+@media(max-width:700px),(max-height:480px){
+ #start .row{gap:8px}
+ #start .pill{height:43px;font-size:14px;padding:0 .72em;gap:.28em}
+ #start #enter{height:48px;font-size:16px}
+ #start .identity{padding:0 .55em 0 .33em}
+ #start .identity img{height:29px;width:29px}
+ #start .identity i{display:none}
+ #actorControls{left:var(--gap);top:calc(var(--gap) + 50px + env(safe-area-inset-top));right:auto;bottom:auto;gap:6px}
+ #actorControls .small{font-size:13px;height:34px;border-width:2px;box-shadow:0 2px var(--ink)}
+ #actorControls #perspective{padding:0 .7em}
+ #switcher img{height:25px;width:25px}
+ .roster{gap:6px}
+ .roster button{font-size:14px}
+ .roster small{font-size:10px}
+ #body .dialogue p{font-size:15px}
+}
+@media(max-width:375px){#start .pill{padding:0 .59em;font-size:13px}#start #enter{font-size:14px}#start #map svg{display:none}}
+@media(pointer:coarse) and (min-width:701px) and (min-height:481px){
+ #actorControls{bottom:calc(84px + env(safe-area-inset-bottom));right:18px}
+ #use{bottom:155px}
+}

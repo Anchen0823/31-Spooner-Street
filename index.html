@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#74d1ed">
 <title>格里芬家 · 31 Spooner Street</title>
-<link rel="stylesheet" href="./web/style.css">
+<link rel="stylesheet" href="./web/style.css?v=3">
 <link rel="icon" href="./web/sign.svg">
 </head>
 <body class="loading">
@@ -24,16 +24,21 @@
   <button id="help" class="round" data-i="help" aria-label="操作说明" title="操作说明"></button>
  </nav>
 </header>
-<div id="loader">正在搭建原格镇…</div>
+<div id="loader">正在搭建圆蛤镇…</div>
 <div id="start">
  <div class="row">
   <button class="pill yellow" id="enter" data-i="walk">开始漫游</button>
+  <button class="pill identity" id="cast" aria-label="选择角色"><img alt=""><span>斯图伊</span><i>⌄</i></button>
   <button class="pill" id="map" data-i="map">房间地图</button>
  </div>
  <div class="tip"><span data-i="mouse"></span><span id="hint">拖动旋转视角　·　滚轮缩放</span></div>
 </div>
 <div id="play">
  <div class="aim"></div>
+ <div id="actorControls">
+  <button class="pill identity small" id="switcher" aria-label="切换角色"><img alt=""><span></span><i>⌄</i></button>
+  <button class="pill small" id="perspective" title="切换视角 (V)">第一人称</button>
+ </div>
  <div id="tools">
   <button class="pill small" data-i="home" id="return">外观</button>
   <button class="pill small" data-i="map" id="jump">地图</button>
@@ -47,6 +52,6 @@
  <div class="top"><h2></h2><button class="round" id="close" data-i="close" aria-label="关闭"></button></div>
  <div id="body"></div>
 </dialog>
-<script type="module" src="./web/tour.js?v=2"></script>
+<script type="module" src="./web/tour.js?v=3"></script>
 </body>
 </html>

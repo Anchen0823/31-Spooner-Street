@@ -6,7 +6,7 @@ sys.path.insert(0,str(root/'model'))
 from kit import *
 bpy.ops.wm.read_factory_settings(use_empty=True)
 scene=bpy.context.scene
-for module in ('house','yard','down','upper'):
+for module in ('house','yard','down','upper','detail'):
     if (root/'model'/f'{module}.py').exists(): importlib.import_module(module)
     elif '--preview' not in sys.argv: raise FileNotFoundError(module)
     print('Done',module,flush=True)
@@ -33,6 +33,8 @@ for name,col in groups.items():
         bm.to_mesh(o.data)
         bm.free()
 
+from cast import assemble
+assemble('--preview' in sys.argv)
 group('Studio')
 def rig(name,typ,loc,aim):
     data=bpy.data.cameras.new(name) if typ=='CAMERA' else bpy.data.lights.new(name,typ)
@@ -60,7 +62,11 @@ for frame,(label,eye,look) in enumerate([
     c.data.clip_start=.035
     scene.timeline_markers.new(label,frame=frame).camera=c
 scene.frame_set(1)
-scene['tour_metadata']=json.dumps(dict(blocks=blocks,actions=actions),ensure_ascii=False)
+portrait=rig('The Griffins','CAMERA',(3.91,-12.4,1.64),(.8,-3,.643))
+portrait.data.lens=45
+scene.frame_end=9
+scene.timeline_markers.new('Family photograph',frame=9).camera=portrait
+scene['tour_metadata']=json.dumps(dict(blocks=blocks,actions=actions,cast=cast),ensure_ascii=False)
 sun=rig('Afternoon','SUN',(5,-12,16),(0,0,0))
 sun.data.energy=2
 sun.data.angle=.18

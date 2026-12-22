@@ -11,6 +11,7 @@ if 'tour_metadata' not in scene:
 info=json.loads(scene['tour_metadata'])
 blocks.extend(info['blocks'])
 actions.extend(info['actions'])
+cast.update(info.get('cast',{}))
 for col in scene.collection.children_recursive:
     if any(o.type=='MESH' for o in col.objects):
         groups[col.name]=col

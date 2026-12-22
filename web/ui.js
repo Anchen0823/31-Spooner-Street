@@ -36,10 +36,11 @@ export function modal(title,content){
 $('close').onclick=()=>$('panel').close();
 $('panel').onclick=e=>{if(e.target===$('panel')&&!e.target.matches(':hover'))$('panel').close()};
 $('help').onclick=()=>modal('漫游指南',
- '<p><b>房屋外观</b>　拖动画面环绕住宅，用滚轮或双指缩放。点「开始漫游」走到前门。</p>'+
+ '<p><b>圆蛤镇 · 斯普纳街 31 号</b>　拖动画面环绕住宅，点击头像切换角色。点「开始漫游」走到前院。</p>'+
  '<p><b>自由走动</b>　'+(coarse?'用左下摇杆移动，拖动右侧画面转头。':'用 WASD 或方向键走动，拖动鼠标环视，Q 和 R 可左右转向，按住 Shift 快走。')+'进门后沿楼梯直走就能上楼。</p>'+
  '<p><b>近距离互动</b>　朝向门、电视或钢琴等物件，点击黄色按钮或按 E。用地图直达各房间，按 Esc 返回外观。</p>'+
- '<p><b>关于</b>　《恶搞之家》格里芬家非官方 3D 场景。此版为无人物的第一人称漫游。<a href="https://github.com/Anchen0823/31-Spooner-Street" target="_blank" rel="noreferrer">Blender 工程与参考资料</a></p>');
+ '<p><b>和家人散步</b>　面向家人互动，选择「一起走」邀请对方跟随。切换角色或用地图传送时结束同行。按 C 选角色，V 切换视角，M 打开地图。狭窄位置会自动切到第一人称。</p>'+
+ '<p>《恶搞之家》非官方 3D 漫游 · <a href="https://github.com/Anchen0823/31-Spooner-Street" target="_blank" rel="noreferrer">Blender 工程与参考资料</a></p>');
 let audio,enabled=true;
 export function tone(freq,duration=.21,delay=0,wave='sine',gain=.08){
  if(!enabled||!window.AudioContext)return;
@@ -59,6 +60,8 @@ $('sound').onclick=()=>{
  tone(520);toast(enabled?'音效已开启':'音效已关闭');
 };
 export function sound(id,on){
+ if(id==='bell'){tone(783.99,.96);tone(622.25,1.29,.36);return}
+ if(id==='typewriter'){for(let i=0;i<8;i++)tone(160+i%3*55,.055,i*.091,'square',.03);tone(1200,.46,.8);return}
  const notes=({piano:[261.63,329.63,392,493.88,523.25,392,440,349.23,392,261.63],coffee:[142,178,187,158,215,740],
    tv:[790,1046],mobile:[1096,1319,1568,2093]})[id];
  if(id==='car'){tone(311,.55,0,'triangle',.16);tone(392,.55,0,'square',.043)}

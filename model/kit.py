@@ -5,6 +5,7 @@ from mathutils import Vector, Euler, Matrix
 
 blocks, actions = [], []
 groups, materials = {}, {}
+cast = {}
 current = None
 
 def group(name):

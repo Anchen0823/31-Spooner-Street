@@ -5,7 +5,7 @@ import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 export const vec=(x,y,z)=>new T.Vector3(x,z,-y);
 export const camera=new T.PerspectiveCamera(32,1,.035,270);
 const canvas=document.querySelector('#view');
-const scene=new T.Scene();
+export const scene=new T.Scene();
 const renderer=new T.WebGLRenderer({canvas,antialias:true,powerPreference:'high-performance'});
 const composite=inkPass(renderer,camera);
 renderer.shadowMap.enabled=true;
@@ -89,7 +89,7 @@ export function daylight(night){
  shadowMat.color.set(night?0x343b6b:0xc1ebfa);
  scene.fog.color.set(night?0x333b62:0xb4e6fc);
 }
-const parts={};
+export const parts={};
 const ink=new T.LineBasicMaterial({color:0x14213a,transparent:true,opacity:.57,depthWrite:false});
 const paint=new T.MeshLambertMaterial({vertexColors:true,side:T.DoubleSide,polygonOffset:true,polygonOffsetFactor:1,polygonOffsetUnits:1});
 const nightGlow={value:0};
@@ -103,7 +103,7 @@ windows.onBeforeCompile=s=>{
  `);
 };
 export async function loadWorld(){
- const response=await fetch('./web/house.glb.gz');
+ const response=await fetch('./web/house.glb.gz?v=3');
  if(!response.ok)throw Error('Model '+response.status);
  let data=await response.arrayBuffer();
  if(new Uint8Array(data)[0]===31)
@@ -116,14 +116,41 @@ export async function loadWorld(){
      if(m.isLine) m.material=ink;
      if(!m.isMesh)return;
      m.material=/^House_|^Roof$|^Sunroom$/.test(name)?windows:paint;
-     m.castShadow=!name.startsWith('Y_')||/oak|Cedar|Border/.test(name);
+     m.castShadow=!name.startsWith('Rig_')&&(!name.startsWith('Y_')||/oak|Cedar|Border/.test(name));
      m.receiveShadow=true;
+     if(name.startsWith('Rig_'))m.material=costume;
      if(name==='Act_bedlamp'||name==='Act_tv')m.material=paint.clone();
    });
  }
  scene.add(model);
  if(parts.Act_tv)parts.Act_tv.visible=false;
  renderer.shadowMap.needsUpdate=true;
+}
+const costume=paint.clone();
+costume.emissive.setRGB(.003,.002,.003);
+
+// Render selector portraits from the actual 3D heads at startup.
+export function headshots(actors){
+ const stage=new T.Scene(), c=new T.PerspectiveCamera(25,1,.02,9);
+ const key=new T.DirectionalLight(0xfff5e1,1.47);
+ key.position.set(3,4,4);
+ stage.add(new T.HemisphereLight(0xfffaff,0xf4e7ed,2.49),key);
+ renderer.setPixelRatio(1);
+ renderer.setSize(192,192,false);
+ for(const a of actors){
+   stage.background=new T.Color(a.bg);
+   const clone=a.root.clone();
+   clone.rotation.y=.32;
+   clone.position.set(0,0,0);
+   stage.add(clone);
+   const center=a.height-a.frame*.406;
+   c.position.set(0,center+.06,a.frame*2.34);
+   c.lookAt(0,center,0);
+   renderer.render(stage,c);
+   a.portrait=renderer.domElement.toDataURL('image/png');
+   stage.remove(clone);
+ }
+ resize();
 }
 const pivots={
  front:[-.723,0,-1.56],back:[.615,9,-1.56],east:[6,3.75,-1.56],west:[-6,4.95,-1.56],
