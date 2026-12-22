@@ -107,3 +107,43 @@ nav{gap:7px}#full{display:none}.logo{font-size:30px}.addr{font-size:8px}.row{gap
  #actorControls{bottom:calc(84px + env(safe-area-inset-bottom));right:18px}
  #use{bottom:155px}
 }
+dialog:has(.map-menu){width:min(742px,96vw);max-width:96vw;padding:18px 22px}
+dialog:has(.map-menu) .top{margin:0 0 13px;padding:0;border:0}
+.map-menu .tabs{display:flex;gap:6px;padding:4px;border-radius:18px;background:#e5e9e3;margin:0 0 15px}
+.tabs button{flex:1;padding:5px;border:2px solid transparent;border-radius:15px}
+.tabs [aria-pressed=true]{background:var(--gold);border-color:var(--ink);box-shadow:0 2px var(--ink)}
+.atlas{position:relative;aspect-ratio:680/394;border-radius:16px;overflow:hidden;border:3px solid var(--ink);container-type:inline-size}
+.terrain{width:100%;height:100%}
+.landmark{position:absolute;display:flex;flex-direction:column;align-items:center;transform:translate(-50%,-50%);font-size:clamp(10px,2.15cqw,15px);transition:scale .14s;transform-origin:0 0}
+.landmark svg{width:8.6cqw;height:7.6cqw;filter:drop-shadow(0 2px #142f4440)}
+.landmark b{background:#fffbe8;border:2px solid var(--ink);box-shadow:0 2px var(--ink);border-radius:9px;padding:1px .5em;white-space:nowrap}
+.landmark:hover,.landmark:focus-visible{scale:1.09;z-index:2}
+.landmark:hover b,.landmark:focus-visible b{background:var(--gold)}
+.map-note{margin:12px auto 0;display:flex;gap:16px;align-items:center;justify-content:center;font-size:14px}
+.here,.map-note i{display:inline-block;width:14px;height:14px;vertical-align:middle;background:#ed4048;border:2px solid white;box-shadow:0 0 0 1.6px #792435;border-radius:50%}
+.here{position:absolute;transform:translate(-50%,-50%);pointer-events:none}
+@media(max-width:610px),(max-height:520px){
+ dialog:has(.map-menu){padding:12px}
+ dialog:has(.map-menu) h2{font-size:19px}
+ .map-menu .tabs{font-size:14px;margin-bottom:10px}
+ .landmark b{padding:1px .28em;border-width:1.6px;box-shadow:0 1px var(--ink)}
+ .map-note{font-size:11px;gap:9px}
+ .atlas{aspect-ratio:1.32}
+ .landmark svg{width:9.2cqw;height:8.3cqw}
+ .here,.map-note i{width:10px;height:10px}
+ .choices button{font-size:13px}
+}
+@media(max-width:420px){#start #map svg{display:none}}
+#quote{background:#ffdf87;padding:0 .85em}
+#quote svg{width:1.1em}
+#toast{max-width:92vw;white-space:normal;text-align:center;z-index:2}
+@media(max-width:1140px){.guide{display:none}}
+@media(max-width:370px){#quote svg{display:none}#actorControls{gap:4px}}
+@media(max-height:520px) and (orientation:landscape){
+ dialog:has(.map-menu){max-height:97dvh;width:min(94vw,144dvh)}
+ dialog:has(.map-menu) .top{float:right;margin:0}
+ dialog:has(.map-menu) h2{display:none}
+ .map-menu .tabs{margin-right:53px}
+ .atlas{aspect-ratio:1.99}
+ .map-note{margin-top:6px}
+}

@@ -1,5 +1,6 @@
 import * as T from 'three';
 import {inkPass} from './ink.js';
+import {buildTown} from './town/build.js';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 
 export const vec=(x,y,z)=>new T.Vector3(x,z,-y);
@@ -19,7 +20,7 @@ sun.shadow.mapSize.set(2048,2048);
 Object.assign(sun.shadow.camera,{left:-19,right:19,top:19,bottom:-19,near:1,far:70});
 sun.shadow.normalBias=.025;
 sun.shadow.bias=-.00019;
-scene.add(hemi,sun);
+scene.add(hemi,sun,sun.target);
 const lamp=new T.PointLight(0xffbb65,0,3.4,1.6);
 lamp.position.copy(vec(5.14,4.41,4.6));
 scene.add(lamp);
@@ -85,6 +86,7 @@ export function daylight(night){
  sun.intensity=night?.86:1.68;
  sky.material.uniforms.night.value=+night;
  nightGlow.value=+night;
+ if(town)town.night.value=+night;
  if(parts.Reflections)parts.Reflections.visible=!night;
  cloudMat.color.set(night?0x555a83:0xfffef3);
  shadowMat.color.set(night?0x343b6b:0xc1ebfa);
@@ -252,7 +254,33 @@ export function animate(id,t) {
 }
 const lotOffset=new T.Vector3();
 export const orbitCenter=vec(-.56,2.24,3.28);
+let town;
+export function loadTown(info){
+ town=buildTown(scene,info);
+ town.night.value=nightGlow.value;
+ // Neighbours now cast shadows on their paths. The cover view retains
+ // the original landscaping and fixed shadow camera.
+ for(const {obj} of lots)obj.traverse(m=>{if(m.isMesh)m.castShadow=true});
+}
+function updateTown(walk){
+ if(town.group.visible!==walk){
+   town.group.visible=walk;
+   parts.Y_Spooner_Street.visible=parts.Y_Woodland.visible=!walk;
+   renderer.shadowMap.needsUpdate=true;
+ }
+ town.update(performance.now()*.001);
+ // Keep the high resolution shadow map on the player's block. Only move it
+ // after travelling several metres so a stationary light stays inexpensive.
+ const t=sun.target.position;
+ const x=walk?camera.position.x:0,z=walk?camera.position.z:0;
+ if(Math.abs(x-t.x)>8||Math.abs(z-t.z)>8||(!walk&&(t.x||t.z))){
+   t.set(Math.round(x/10)*10,0,Math.round(z/10)*10);
+   sun.position.set(t.x+10,23,t.z+15);
+   renderer.shadowMap.needsUpdate=true;
+ }
+}
 export function draw(walk){
+ updateTown(walk);
  // Hide foreground lots only when the orbit camera would see through them.
  const orbit=lotOffset.subVectors(camera.position,orbitCenter);
  const length=orbit.length();

@@ -54,6 +54,8 @@ for (let i=0; i<queue.length; i++) {
   for (const [dx,dy] of [[0,.1],[0,-.1],[.1,0],[-.1,0]]) {
     const q={...p}
     move(q,dx,dy,blocks,doors)
+    // This fine grid exercises the house. tests/town.mjs covers the full town.
+    if (Math.abs(q.x)>14.55 || q.y < -20 || q.y > 14.55) continue
     // Round only XY to keep the flood-fill grid anchored.
     q.x=Math.round(q.x*10)/10
     q.y=Math.round(q.y*10)/10

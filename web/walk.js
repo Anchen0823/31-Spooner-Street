@@ -1,4 +1,5 @@
 // World space is Blender's: +Y points into the house and Z is the foot height.
+import {inTown,streetLevel} from './town/plan.js'
 const radius = 0.22, height = 1.72, upstairs = 3.35
 const bottom = 2.55, landing = 6.85
 
@@ -31,16 +32,11 @@ function ground(x, y, previous) {
   if (x > -10.65 && x < -6.25 && y >= -8 && y < 3.6) {
     return -0.08 + (y + 2.18) * 0.0135
   }
-  if (y < -10 && y > -17) return -0.4
-  if (y <= -8 && y >= -19) {
-    if (y >= -10 && x > -10.65 && x < -6.25) return -0.27 + 0.06 * (y + 8)
-    return -0.27
-  }
-  return -0.28
+  return streetLevel(x,y)
 }
 
 function step(p, x, y, blocks, opened) {
-  if (Math.abs(x) > 14.55 || y < -20 || y > 14.55) return
+  if (!inTown(x,y)) return
   const z = ground(x, y, p.z)
   if (Math.abs(p.z - z) > 0.3) return
 

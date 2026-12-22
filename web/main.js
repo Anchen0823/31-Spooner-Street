@@ -1,7 +1,9 @@
 import {bindLook} from './look.js';
-import {camera,resize,daylight,loadWorld,draw,vec,animate,orbitCenter} from './world.js';
+import {camera,resize,daylight,loadWorld,loadTown,draw,vec,animate,orbitCenter} from './world.js';
+import {neighborhood} from './town/plan.js';
+import {openAtlas} from './town/map.js';
 import {move} from './walk.js';
-import {$,icon,toast,modal,tone,sound} from './ui.js';
+import {$,icon,toast,tone,sound,stopQuote} from './ui.js';
 import {createFamily,showRoster,actorTarget,talk,tickFamily,changePerspective,spawnAt,chase,resetCast} from './family.js';
 
 const rooms=[
@@ -25,13 +27,15 @@ function location(){
  }
  if(x<-6&&x>-10.9&&y>3.6&&y<10)return '车库';
  if(x>6&&x<9.48&&y>1.1&&y<7.6)return '纱窗廊';
- if(x<-6||x>6||y<0||y>9)return y>=9?'后院':y<-8?'斯普纳街':'前院';
+ if(x<-6||x>6||y<0||y>9)return neighborhood(x,y,yaw);
  if(Math.abs(x)<.86)return y<5?'门厅':'后门厅';
  return x<0?(y<5.36?'厨房':'餐厅'):(y<5.36?'客厅':'钢琴房');
 }
 function navigate(room){
  if(!ready)return;
  if($('panel').open)$('panel').close();
+ stopQuote();toast('');
+ target=null;
  keys.clear();walk=!!room;
  document.body.classList.toggle('walk',walk);
  look.navigate(walk);
@@ -60,16 +64,7 @@ $('day').onclick=()=>{
 };
 function showMap(){
  if(!ready)return;
- const menu=document.createElement('div');
- for(const [title,i,n] of [['室外与附楼',0,3],['一层',3,9],['二层',9,15]]){
-   const h=document.createElement('h3');h.textContent=title;menu.append(h);
-   const grid=document.createElement('div');grid.className='choices';menu.append(grid);
-   for(const room of rooms.slice(i,n)){
-     const b=document.createElement('button');b.textContent=room[0];
-     b.onclick=()=>navigate(room);grid.append(b);
-   }
- }
- modal('房间地图',menu);
+ openAtlas(walk?p:null,rooms,navigate);
 }
 $('map').onclick=$('jump').onclick=showMap;
 const doorIds=new Set(['front','west','east','screen','back','garage','shed']);
@@ -91,6 +86,7 @@ function interaction(){
  if(!target)return;
  const key=matchMedia('(pointer:coarse)').matches?'':'E　';
  if(target.person){$('use').textContent=key+'和'+target.person.name+'聊天';return}
+ if(target.verb){$('use').textContent=key+target.verb;return}
  const {id,label}=target,on=opened.has(id);
  const verb=({piano:'弹奏',car:'按响',coffee:'冲一杯咖啡',mail:on?'竖起':'放下',mobile:on?'停止':'转动'})[id]||(on?'关闭':'打开');
  $('use').textContent=key+(({bell:'按门铃',typewriter:'敲打字机'})[id]||verb+(id==='coffee'?'':label));
@@ -99,6 +95,15 @@ function use(){
  if(!walk||!target)return;
  if(target.person){talk(target.person,p);return}
  const {id}=target;
+ if(target.verb){
+   toast(target.message);
+   const horn=id==='horn',bell=id==='chime';
+   target.notes.forEach((f,i)=>{
+     tone(f,horn?1.9:bell?1.6:.61,i*(horn?1.24:bell?.52:.165),horn?'sawtooth':'triangle',horn?.054:.1);
+     if(horn||bell)tone(f*2.01,1.24,i*(horn?1.24:.52),'sine',.048);
+   });
+   return;
+ }
  const on=!opened.has(id);
  if(!doorIds.has(id)&&['coffee','piano','car','bell','typewriter'].includes(id)){
    toast(({coffee:'咖啡煮好了！',piano:'♪　♬　♫　♪',car:'嘀嘀！',bell:'叮咚！',typewriter:'第一章　圆蛤镇的早晨'})[id]);
@@ -145,6 +150,7 @@ window.addEventListener('keydown',e=>{
  keys.add(e.code);
  if(e.repeat)return;
  if(e.code==='KeyE')use();
+ if(e.code==='KeyF'&&walk)$('quote').click();
  if(e.code==='KeyM')showMap();
  if(e.code==='KeyC')selectCharacter();
  if(e.code==='KeyV'&&walk)changePerspective();
@@ -209,6 +215,7 @@ window.addEventListener('resize',()=>{resize();dirty=true});
 async function init(){
  resize();
  const [,info]=await Promise.all([loadWorld(),fetch('./web/tour.json?v=4').then(r=>r.json())]);
+ loadTown(info);
  ({blocks,actions}=info);
  createFamily(info.cast,blocks,opened,()=>{dirty=true});
  ready=true;

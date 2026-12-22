@@ -1,7 +1,7 @@
 import * as T from 'three';
 import {scene,parts,headshots,vec,camera} from './world.js';
 import {move} from './walk.js';
-import {$,tone,toast,modal} from './ui.js';
+import {$,tone,toast,modal,playQuote,stopQuote} from './ui.js';
 
 const roster=[
  ['stewie','斯图伊',.86,.89,'#9fdaeb','婴儿房',[-4.21,3.61,3.35],[-4.42,2.33,3.35],
@@ -52,8 +52,10 @@ export function createFamily(meta,blocks,opened,redraw){
  headshots(family);
  choose(family[0]);
  $('perspective').onclick=changePerspective;
+ $('quote').onclick=()=>playQuote(player,true);
 }
 function choose(a){
+ stopQuote();
  if(player&&player!==a)reset(player);
  player=a;player.spawned=null;companion=null;history=[];
  for(const id of ['switcher','cast']){
@@ -131,7 +133,7 @@ export function talk(a,p){
  const speech='<div><img src="'+a.portrait+'" alt=""><p>'+line+'</p></div>';
  box.innerHTML=speech+'<footer><button>再聊一句</button><button>'+(me?'各自逛逛':'一起走')+'</button></footer>';
  const [chat,follow]=box.querySelectorAll('button');
- chat.onclick=()=>{box.querySelector('p').textContent=nextLine();a.wave=1.2;tone(470);refresh()};
+ chat.onclick=()=>{box.querySelector('p').textContent=nextLine();a.wave=1.2;playQuote(a);refresh()};
  follow.onclick=()=>{
    if(companion)reset(companion);
    companion=me?null:a;
@@ -139,7 +141,7 @@ export function talk(a,p){
    $('panel').close();toast(me?'稍后见！':a.name+' 加入了散步');refresh();
  };
  modal(a.name+'  ·  '+player.name,box);
- tone(456);tone(612,.15,.12);refresh();
+ playQuote(a);refresh();
 }
 function pose(a,amount,time,walking){
  const {bones:b,root,shadow}=a;

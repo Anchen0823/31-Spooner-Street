@@ -4,12 +4,12 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#74d1ed">
-<title>格里芬家 · 31 Spooner Street</title>
-<link rel="stylesheet" href="./web/style.css?v=4">
+<title>格里芬家 · 圆蛤镇漫游 · 31 Spooner Street</title>
+<link rel="stylesheet" href="./web/style.css?v=6">
 <link rel="icon" href="./web/sign.svg">
 </head>
 <body class="loading">
-<canvas id="view" aria-label="格里芬家的 3D 场景"></canvas>
+<canvas id="view" aria-label="格里芬家和圆蛤镇的 3D 场景"></canvas>
 <div id="shade"></div>
 <header>
  <button id="home" aria-label="返回住宅外观" title="返回住宅外观">
@@ -19,7 +19,7 @@
  <span id="place"></span>
  <nav>
   <button id="day" class="round" data-i="sun" aria-label="切换昼夜" title="切换昼夜"></button>
-  <button id="sound" class="round" data-i="sound" aria-label="开关音效" title="开关音效"></button>
+  <button id="sound" class="round" data-i="sound" aria-label="开关音效和语音" aria-pressed="true" title="开关音效和语音"></button>
   <button id="full" class="round" data-i="full" aria-label="切换全屏" title="切换全屏"></button>
   <button id="help" class="round" data-i="help" aria-label="操作说明" title="操作说明"></button>
  </nav>
@@ -29,7 +29,7 @@
  <div class="row">
   <button class="pill yellow" id="enter" data-i="walk">开始漫游</button>
   <button class="pill identity" id="cast" aria-label="选择角色"><img alt=""><span>斯图伊</span><i>⌄</i></button>
-  <button class="pill" id="map" data-i="map">房间地图</button>
+  <button class="pill" id="map" data-i="map">圆蛤镇地图</button>
  </div>
  <div class="tip"><span data-i="mouse"></span><span id="hint">点击头像选角　·　进入漫游后移动鼠标环视</span></div>
 </div>
@@ -37,6 +37,7 @@
  <div class="aim"></div>
  <div id="actorControls">
   <button class="pill identity small" id="switcher" aria-label="切换角色"><img alt=""><span></span><i>⌄</i></button>
+  <button class="pill small" id="quote" data-i="voice" title="播放当前角色的原声 (F)" aria-label="播放角色原声">原声</button>
   <button class="pill small" id="perspective" title="切换视角 (V)">第一人称</button>
  </div>
  <div id="tools">
@@ -52,6 +53,6 @@
  <div class="top"><h2></h2><button class="round" id="close" data-i="close" aria-label="关闭"></button></div>
  <div id="body"></div>
 </dialog>
-<script type="module" src="./web/tour.js?v=5"></script>
+<script type="module" src="./web/tour.js?v=6"></script>
 </body>
 </html>
