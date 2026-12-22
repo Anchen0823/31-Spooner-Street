@@ -112,10 +112,10 @@ canvas.onpointermove=e=>{
  pointers.set(e.pointerId,{x:e.clientX,y:e.clientY});
  if(prev&&!walk){magnify(prev/Math.max(1,gap()));return}
  if(walk){
-   yaw-=dx*.0055;
+   yaw+=dx*.0055;
    pitch=clamp(pitch+dy*.0055,-1.31,1.31);
  }else{
-   angle-=dx*.0054;
+   angle+=dx*.0054;
    elevation=clamp(elevation+dy*.004,.025,1.42);
  }
  dirty=true;

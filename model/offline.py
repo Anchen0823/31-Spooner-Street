@@ -1,7 +1,7 @@
 """Make one portable local tour from the published web files."""
 from pathlib import Path
 from base64 import b64encode
-import json
+import re
 base=Path(__file__).resolve().parent.parent
 def read(path):return (base/path).read_text(encoding='utf8')
 def b64(path):return b64encode((base/path).read_bytes()).decode('ascii')
@@ -12,7 +12,9 @@ code=read('web/tour.js')
 for path,mime in [('web/tour.json','application/json'),('web/house.glb.gz','application/octet-stream')]:
     if './'+path not in code:raise RuntimeError('Rebuild the bundle before packing')
     code=code.replace('./'+path,'data:'+mime+';base64,'+b64(path))
-html=html.replace('<script type="module" src="./web/tour.js"></script>','<script type="module">'+code.replace('</script',r'<\/script')+'</script>')
+script=r'<script type="module" src="\./web/tour\.js(?:\?[^"]*)?"></script>'
+html,count=re.subn(script,lambda _: '<script type="module">'+code.replace('</script',r'<\/script')+'</script>',html)
+if count!=1:raise RuntimeError('Expected exactly one tour script')
 html+='\n<!--\n'+read('web/THREE-LICENSE.txt')+'\n-->'
 out=base/'output'/'GriffinHouse.html'
 out.parent.mkdir(parents=True,exist_ok=True)
