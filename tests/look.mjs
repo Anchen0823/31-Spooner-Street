@@ -12,15 +12,35 @@ const lock=element=>{
   fire(document,'pointerlockchange')
 }
 document.exitPointerLock=()=>lock(null)
-canvas.requestPointerLock=()=>lock(canvas)
-canvas.setPointerCapture=()=>{}
+let requests=0,captures=0
+canvas.requestPointerLock=()=>{requests++;lock(canvas)}
+canvas.setPointerCapture=()=>{captures++}
 const look=bindLook(canvas,panel,(...delta)=>movement.push(delta),k=>scales.push(k),()=>{})
 const mouse=(x,y)=>fire(canvas,'pointermove',{pointerType:'mouse',clientX:x,clientY:y,buttons:0})
 const move=(x,y)=>fire(document,'mousemove',{movementX:x,movementY:y,buttons:0})
 
-mouse(120,40)
-mouse(185,52)
-assert.deepEqual(movement.pop(),[65,12,false])
+function checkHome(label){
+  const before=[movement.length,requests,captures]
+  mouse(120,40)
+  mouse(185,52)
+  fire(canvas,'pointerdown',{pointerType:'mouse',button:0,pointerId:1})
+  move(15,3)
+  mouse(250,60)
+  mouse(320,84)
+  assert.deepEqual([movement.length,requests,captures],before,label)
+  assert.ok(!document.pointerLockElement,label)
+}
+checkHome('hovering or clicking the home scene leaves the camera still and cursor free')
+fire(panel,'beforetoggle',{newState:'open'})
+panel.open=true
+mouse(125,35)
+mouse(230,88)
+panel.open=false
+fire(panel,'click')
+fire(panel,'close')
+checkHome('dismissing the roster keeps the home scene still')
+fire(window,'blur')
+checkHome('focus changes must not enable mouse look at home')
 look.navigate(true)
 assert.equal(document.pointerLockElement,canvas)
 mouse(190,52)
@@ -43,6 +63,9 @@ mouse(200,50)
 assert.equal(movement.length,1,'Esc leaves a usable cursor')
 fire(canvas,'pointerdown',{pointerType:'mouse',button:0})
 assert.equal(document.pointerLockElement,canvas)
+look.navigate(false)
+checkHome('returning home releases the mouse and stops rotation')
+look.navigate(true)
 fire(window,'blur')
 assert.equal(document.pointerLockElement,null)
 canvas.requestPointerLock=()=>Promise.reject(new Error('denied'))
@@ -65,4 +88,4 @@ let requested=false
 canvas.requestPointerLock=()=>{requested=true}
 look.navigate(true)
 assert.equal(requested,false,'touch entry must not request a mouse lock')
-console.log('Mouse look, pointer lock, menus, fallback, focus loss and touch gestures verified')
+console.log('Fixed home camera, mouse look, pointer lock, menus, fallback, focus loss and touch gestures verified')

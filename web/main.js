@@ -45,6 +45,13 @@ function navigate(room){
  dirty=true;
 }
 $('enter').onclick=()=>{navigate(rooms[0]);tone(523,.22);tone(784,.3,.08)};
+function selectCharacter(){
+ showRoster(()=>{
+   if(walk)look.navigate(true);
+   else navigate(rooms[0]);
+ });
+}
+$('cast').onclick=$('switcher').onclick=selectCharacter;
 $('return').onclick=$('home').onclick=()=>navigate(null);
 $('day').onclick=()=>{
  night=!night;
@@ -111,15 +118,14 @@ function rotate(dx,dy,touch){
    const scale=touch?.0055:.00265;
    yaw+=dx*scale;
    pitch=clamp(pitch-dy*scale,-1.31,1.31);
- }else{
-   angle+=dx*(touch?.0054:.0024);
-   elevation=clamp(elevation-dy*(touch?.004:.0018),.025,1.42);
+ }else if(touch){
+   angle+=dx*.0054;
+   elevation=clamp(elevation-dy*.004,.025,1.42);
  }
  dirty=true;
 }
-const look=bindLook(canvas,$('panel'),rotate,magnify,(locked,active,touch)=>{
+const look=bindLook(canvas,$('panel'),rotate,magnify,active=>{
  $('lookHint').textContent=active?'鼠标环视 · Esc 释放':'点击画面继续环视';
- $('hint').textContent=touch?'单指旋转视角　·　双指缩放':locked?'移动鼠标环绕　·　Esc 释放鼠标':'移动鼠标环绕　·　滚轮缩放';
 });
 canvas.onwheel=e=>{if(!walk)magnify(Math.exp(e.deltaY*.00083))};
 canvas.oncontextmenu=e=>e.preventDefault();
@@ -140,7 +146,7 @@ window.addEventListener('keydown',e=>{
  if(e.repeat)return;
  if(e.code==='KeyE')use();
  if(e.code==='KeyM')showMap();
- if(e.code==='KeyC')showRoster();
+ if(e.code==='KeyC')selectCharacter();
  if(e.code==='KeyV'&&walk)changePerspective();
  if(e.code==='Escape'&&!look.escape())navigate(null);
 });

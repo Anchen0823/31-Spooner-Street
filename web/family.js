@@ -51,8 +51,6 @@ export function createFamily(meta,blocks,opened,redraw){
  }
  headshots(family);
  choose(family[0]);
- $('cast').onclick=showRoster;
- $('switcher').onclick=showRoster;
  $('perspective').onclick=changePerspective;
 }
 function choose(a){
@@ -71,7 +69,7 @@ export function resetCast(){
  for(const a of family)reset(a);
  companion=null;history=[];
 }
-export function showRoster(){
+export function showRoster(onSelect){
  if(!family.length||popup())return;
  const grid=document.createElement('div');
  grid.className='roster';
@@ -81,7 +79,7 @@ export function showRoster(){
    b.setAttribute('aria-pressed',actor===player);
    b.innerHTML='<img alt="" src="'+actor.portrait+'"><b>'+actor.name+'</b><small>'+(actor===player?'当前角色':actor.room)+'</small>';
    b.onclick=()=>{
-     choose(actor);$('panel').close();tone(660);
+     choose(actor);$('panel').close();onSelect();tone(660);
      toast('当前角色 · '+actor.name);
    };
    grid.append(b);

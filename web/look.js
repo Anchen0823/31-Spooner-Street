@@ -1,11 +1,11 @@
 // Mouse look uses relative motion even at the edge of the desktop. A released
 // pointer is reserved for the HUD. Touch and pen keep their own gesture state.
 export function bindLook(canvas, panel, rotate, zoom, updateHint) {
-  let walking = false, active = true, pending = false, previous = null
+  let walking = false, active = false, pending = false, previous = null
   let resume = false, lastPointer = matchMedia('(pointer:coarse)').matches ? 'touch' : 'mouse'
   const fingers = new Map()
   const locked = () => document.pointerLockElement === canvas
-  const hint = () => updateHint(locked(), active, lastPointer !== 'mouse')
+  const hint = () => updateHint(active)
   const release = () => {
     active = false
     previous = null
@@ -19,7 +19,7 @@ export function bindLook(canvas, panel, rotate, zoom, updateHint) {
     hint()
   }
   function capture() {
-    if (lastPointer !== 'mouse' || panel.open) return
+    if (!walking || lastPointer !== 'mouse' || panel.open) return
     active = true
     previous = null
     hint()
@@ -37,14 +37,14 @@ export function bindLook(canvas, panel, rotate, zoom, updateHint) {
     pending = false
     previous = null
     if (locked() && (!active || panel.open)) return release()
-    if (!locked() && walking) active = false
+    if (!locked()) active = false
     hint()
   })
   document.addEventListener('pointerdown', e => {
     lastPointer = e.pointerType || 'mouse'
   }, true)
   document.addEventListener('mousemove', e => {
-    if (locked() && active && !panel.open) rotate(e.movementX, e.movementY, false)
+    if (walking && active && locked() && !panel.open) rotate(e.movementX, e.movementY, false)
   })
   canvas.addEventListener('pointerleave', () => { previous = null })
   // Only the scene consumes touch gestures. Suppress a synthetic mouse click
@@ -67,7 +67,7 @@ export function bindLook(canvas, panel, rotate, zoom, updateHint) {
     const point = {x:e.clientX,y:e.clientY}
     if (e.pointerType === 'mouse') {
       // Browsers without Pointer Lock still support looking without pressing a button.
-      if (!active || pending) return
+      if (!walking || !active || pending) return
       if (previous) rotate(point.x-previous.x, point.y-previous.y, false)
       previous = point
       return
@@ -80,16 +80,12 @@ export function bindLook(canvas, panel, rotate, zoom, updateHint) {
     else rotate(point.x-old.x, point.y-old.y, true)
   })
   canvas.addEventListener('lostpointercapture', e => fingers.delete(e.pointerId))
-  window.addEventListener('blur', () => {
-    if (walking || locked()) release()
-    if (!walking) active = true
-    previous = null
-  })
+  window.addEventListener('blur', release)
   // Relock within the same user gesture that dismissed a map, chat or roster.
   // Escape / browser-driven dismissal leaves the cursor available.
   panel.addEventListener('beforetoggle', e => {
     if (e.newState === 'open') {
-      resume = locked() || (walking && active)
+      resume = walking && active
       release()
     }
   })
@@ -100,8 +96,6 @@ export function bindLook(canvas, panel, rotate, zoom, updateHint) {
   })
   panel.addEventListener('close', () => {
     resume = false
-    if (!walking) active = true
-    hint()
   })
   return {
     navigate(inside) {
@@ -109,13 +103,10 @@ export function bindLook(canvas, panel, rotate, zoom, updateHint) {
       resume = false
       release()
       if (inside) capture()
-      else active = true
-      hint()
     },
     escape() {
       if (locked() || (walking && active && lastPointer === 'mouse')) {
         release()
-        if (!walking) active = true
         return true
       }
       return false
