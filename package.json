@@ -1,0 +1,10 @@
+{
+  "name": "31-spooner-street",
+  "private": true,
+  "type": "module",
+  "scripts": {"test":"node tests/walk.mjs",
+    "build": "esbuild web/main.js --minify --bundle --format=esm --outfile=web/tour.js"
+  },
+  "dependencies": { "three": "0.180.0" },
+  "devDependencies": { "esbuild": "0.27.7" }
+}
